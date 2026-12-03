@@ -2,6 +2,9 @@
 
 import { use, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import type { PublicAccount } from "@/lib/types";
 import { forget, load } from "./client/data";
 import { HubContext } from "./client/hub-context";
@@ -24,12 +27,18 @@ export default function Hub() {
 
   if (!result.ok) {
     return (
-      <main className="fatal">
-        <h1>The account list could not be read</h1>
-        <p>{result.error}</p>
-        <button type="button" className="btn" onClick={refresh} disabled={refreshing}>
-          Try again
-        </button>
+      <main className="grid min-h-dvh place-items-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle>The account list could not be read</CardTitle>
+            <CardDescription>{result.error}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button onClick={refresh} disabled={refreshing}>
+              Try again
+            </Button>
+          </CardContent>
+        </Card>
       </main>
     );
   }
@@ -45,10 +54,12 @@ export default function Hub() {
 
   return (
     <HubContext value={{ accounts, epoch, refresh, refreshing }}>
-      <div className="app">
+      <SidebarProvider>
         <Rail place={place} />
-        <main className="main">{place.connect ? <Connect /> : <Browser place={place} />}</main>
-      </div>
+        <SidebarInset className="@container/main min-w-0 bg-canvas px-4 pb-10 lg:px-6">
+          {place.connect ? <Connect /> : <Browser place={place} />}
+        </SidebarInset>
+      </SidebarProvider>
     </HubContext>
   );
 }

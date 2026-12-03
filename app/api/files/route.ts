@@ -4,11 +4,7 @@ import { fail, toIssue } from "@/lib/respond";
 import { readAccounts } from "@/lib/store";
 import { listDir, searchFiles, TeraboxError } from "@/lib/terabox";
 import type { AccountIssue, Entry, Listing } from "@/lib/types";
-
-function normalizeDir(input: string | null): string {
-  const parts = (input ?? "/").split("/").filter((part) => part && part !== "." && part !== "..");
-  return `/${parts.join("/")}`;
-}
+import { normalizeDir } from "@/lib/paths";
 
 /**
  * Lists one folder (`dir`) or searches by name (`q`), in one account or in all

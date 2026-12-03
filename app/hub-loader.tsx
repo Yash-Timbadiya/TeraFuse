@@ -2,18 +2,13 @@
 
 import { Suspense } from "react";
 import dynamic from "next/dynamic";
-import { BrandMark } from "./ui/icons";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 
 function Opening() {
   return (
-    <div className="app" aria-busy="true">
-      <aside className="rail">
-        <span className="brand">
-          <BrandMark />
-          TeraBox Hub
-        </span>
-      </aside>
-      <main className="main" />
+    <div className="flex min-h-dvh" aria-busy="true">
+      <div className="hidden w-64 border-r bg-sidebar md:block" />
+      <div className="flex-1" />
     </div>
   );
 }
@@ -24,8 +19,10 @@ const Hub = dynamic(() => import("./hub"), { ssr: false, loading: Opening });
 
 export function HubLoader() {
   return (
-    <Suspense fallback={<Opening />}>
-      <Hub />
-    </Suspense>
+    <NuqsAdapter>
+      <Suspense fallback={<Opening />}>
+        <Hub />
+      </Suspense>
+    </NuqsAdapter>
   );
 }

@@ -22,7 +22,7 @@ export async function send<T>(url: string, init?: RequestInit): Promise<Result<T
     return {
       ok: false,
       status: 0,
-      error: "The app's server is not answering. Check that `npm run dev` is still running.",
+      error: "The app's server is not answering. Check that the dev server (`pnpm dev`) is still running.",
       expired: false,
     };
   }

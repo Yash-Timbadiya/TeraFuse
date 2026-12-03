@@ -1,57 +1,118 @@
 "use client";
 
 import { Suspense, use, useState } from "react";
+import { Braces, Layers, LayoutGrid, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from "@/components/ui/sidebar";
 import type { PublicAccount, Quota } from "@/lib/types";
 import { load, send } from "../client/data";
-import { formatBytes, formatCount, tint } from "../client/format";
+import { useExport } from "../client/export";
+import { formatBytes, formatCount, formatShare, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { go, linkTo, quotaUrl, type Place } from "../client/place";
-import { BrandMark } from "./icons";
 
 export function Rail({ place }: { place: Place }) {
   const { accounts } = useHub();
   const browsing = !place.connect;
 
   return (
-    <aside className="rail">
-      <a className="brand" {...linkTo({})}>
-        <BrandMark />
-        TeraBox Hub
-      </a>
-
-      {accounts.length > 0 && (
-        <>
-          <Suspense fallback={<div className="capacity capacity-wait" aria-hidden="true" />}>
-            <Capacity />
-          </Suspense>
-
-          <nav className="accts" aria-label="Accounts">
-            <div className="acct" data-current={browsing && place.scope === "all"}>
-              <a className="acct-link" {...linkTo({})} aria-current={browsing && place.scope === "all" ? "page" : undefined}>
-                <span className="swatch swatch-all" aria-hidden="true">
-                  {accounts.slice(0, 4).map((account) => (
-                    <i key={account.id} className="tint" style={tint(account.color)} />
-                  ))}
+    <Sidebar>
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" asChild>
+              <a {...linkTo({})}>
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <Layers className="size-4" aria-hidden="true" />
                 </span>
-                All accounts
+                <span className="grid flex-1 text-left leading-tight">
+                  <span className="truncate font-semibold text-foreground">TeraBox Hub</span>
+                  <span className="truncate text-xs text-muted-foreground">{formatCount(accounts.length, "account")}</span>
+                </span>
               </a>
-              <p className="acct-sub">{formatCount(accounts.length, "account")} shown as one drive</p>
-            </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
+      <SidebarContent>
+        {accounts.length > 0 && (
+          <SidebarGroup>
+            <SidebarGroupLabel>Overview</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={browsing && place.scope === "all"}>
+                  <a {...linkTo({})}>
+                    <LayoutGrid aria-hidden="true" />
+                    <span>All accounts</span>
+                  </a>
+                </SidebarMenuButton>
+                <SidebarMenuBadge>{accounts.length}</SidebarMenuBadge>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Accounts</SidebarGroupLabel>
+          <SidebarMenu>
             {accounts.map((account) => (
               <AccountItem key={account.id} account={account} current={browsing && place.scope === account.id} />
             ))}
-          </nav>
-        </>
-      )}
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild isActive={place.connect}>
+                <a {...linkTo({ connect: true })}>
+                  <Plus aria-hidden="true" />
+                  <span>Connect account</span>
+                </a>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+      </SidebarContent>
 
-      <div className="rail-foot">
-        <a className="btn btn-outline" {...linkTo({ connect: true })} aria-current={place.connect ? "page" : undefined}>
-          Connect an account
-        </a>
-        <p>Sessions are saved only on this computer, in data/accounts.json.</p>
-      </div>
-    </aside>
+      <SidebarFooter>
+        {accounts.length > 0 && <ExportCard />}
+        <p className="px-2 pb-1 text-xs text-muted-foreground">Sessions stay on this computer, in data/accounts.json.</p>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+  );
+}
+
+function ExportCard() {
+  const { busy, error, save } = useExport("all", "/");
+  return (
+    <Card className="gap-3 py-4 shadow-none">
+      <CardHeader className="gap-1 px-4">
+        <span className="mb-2 flex size-8 items-center justify-center rounded-full bg-foreground text-background">
+          <Braces className="size-4" aria-hidden="true" />
+        </span>
+        <CardTitle className="text-sm">Export as JSON</CardTitle>
+        <CardDescription className={error ? "text-xs text-destructive" : "text-xs"} role={error ? "alert" : undefined}>
+          {error ?? "Every folder and file from all accounts, with sizes."}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="px-4">
+        <Button size="sm" className="w-full" onClick={save} disabled={busy}>
+          {busy ? "Reading folders…" : "Export everything"}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -71,43 +132,42 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
   }
 
   return (
-    <div className="acct tint" style={tint(account.color)} data-current={current}>
-      <a className="acct-link" {...linkTo({ scope: account.id })} aria-current={current ? "page" : undefined}>
-        <span className="swatch" aria-hidden="true" />
-        <span className="acct-name">{account.label}</span>
-      </a>
+    <SidebarMenuItem style={tint(account.color)}>
+      <SidebarMenuButton asChild isActive={current} className="h-auto items-start py-2">
+        <a {...linkTo({ scope: account.id })}>
+          <span className="mt-1.5 size-2.5 shrink-0 rounded-[3px] bg-(--acct)" aria-hidden="true" />
+          <span className="grid min-w-0 flex-1 gap-1.5">
+            <span className="truncate leading-5">{account.label}</span>
+            <Suspense fallback={<span className="text-xs text-muted-foreground">Reading space…</span>}>
+              <AccountQuota account={account} />
+            </Suspense>
+          </span>
+        </a>
+      </SidebarMenuButton>
 
       {confirming ? (
-        <p className="acct-sub acct-confirm">
-          {problem || "Remove from this app? Files stay in TeraBox."}
-          <span>
-            <button type="button" className="link danger" onClick={remove}>
+        <div className="grid gap-2 px-2 pt-1 pb-2 pl-7 text-xs text-muted-foreground">
+          <span role={problem ? "alert" : undefined}>{problem || "Remove from this app? Files stay in TeraBox."}</span>
+          <span className="flex gap-1.5">
+            <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={remove}>
               Remove
-            </button>
-            <button type="button" className="link" onClick={() => setConfirming(false)}>
+            </Button>
+            <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setConfirming(false)}>
               Keep
-            </button>
+            </Button>
           </span>
-        </p>
+        </div>
       ) : (
-        <>
-          <Suspense fallback={<p className="acct-sub">Reading space…</p>}>
-            <AccountQuota account={account} />
-          </Suspense>
-          <button
-            type="button"
-            className="acct-remove"
-            aria-label={`Remove ${account.label}`}
-            title="Remove account"
-            onClick={() => setConfirming(true)}
-          >
-            <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.600" strokeLinecap="round" />
-            </svg>
-          </button>
-        </>
+        <SidebarMenuAction
+          showOnHover
+          onClick={() => setConfirming(true)}
+          aria-label={`Remove ${account.label}`}
+          title="Remove account"
+        >
+          <X />
+        </SidebarMenuAction>
       )}
-    </div>
+    </SidebarMenuItem>
   );
 }
 
@@ -117,14 +177,9 @@ function AccountQuota({ account }: { account: PublicAccount }) {
 
   if (!result.ok) {
     return (
-      <p className="acct-sub acct-problem">
-        {result.expired ? "Session expired." : "Can't read this account."}{" "}
-        {result.expired && (
-          <a className="link" {...linkTo({ connect: true })}>
-            Reconnect
-          </a>
-        )}
-      </p>
+      <span className="text-xs text-destructive">
+        {result.expired ? "Session expired. Reconnect it." : "Can't read this account."}
+      </span>
     );
   }
 
@@ -132,65 +187,13 @@ function AccountQuota({ account }: { account: PublicAccount }) {
   const share = total > 0 ? Math.min(used / total, 1) : 0;
   return (
     <>
-      <p className="acct-sub">
-        {formatBytes(Math.max(total - used, 0))} free of {formatBytes(total)}
-      </p>
-      <span className="meter" aria-hidden="true">
-        <span style={{ transform: `scaleX(${share})` }} />
+      <span className="block h-1 overflow-hidden rounded-full bg-border" aria-hidden="true">
+        <span className="block h-full origin-left rounded-full bg-(--acct)" style={{ transform: `scaleX(${share})` }} />
+      </span>
+      <span className="flex justify-between gap-2 text-xs font-normal text-muted-foreground">
+        <span className="truncate">{formatBytes(Math.max(total - used, 0))} free</span>
+        <span>{formatShare(used, total)} used</span>
       </span>
     </>
-  );
-}
-
-/** Every account's quota laid end to end: segment width is its size, the fill is what's used. */
-function Capacity() {
-  const { accounts, epoch } = useHub();
-
-  const segments: { account: PublicAccount; quota: Quota }[] = [];
-  for (const account of accounts) {
-    const result = use(load<Quota>(quotaUrl(account.id), epoch));
-    if (result.ok && result.data.total > 0) segments.push({ account, quota: result.data });
-  }
-
-  const total = segments.reduce((sum, s) => sum + s.quota.total, 0);
-  const used = segments.reduce((sum, s) => sum + s.quota.used, 0);
-  const unread = accounts.length - segments.length;
-
-  if (segments.length === 0) {
-    return (
-      <section className="capacity">
-        <h2>Combined space</h2>
-        <p className="capacity-note">No account could be read just now.</p>
-      </section>
-    );
-  }
-
-  return (
-    <section className="capacity">
-      <h2>Combined space</h2>
-      <p className="capacity-figure">
-        <strong>{formatBytes(Math.max(total - used, 0))}</strong> free
-      </p>
-      <div
-        className="stack"
-        role="img"
-        aria-label={`${formatBytes(used)} used of ${formatBytes(total)} across ${formatCount(segments.length, "account")}`}
-      >
-        {segments.map(({ account, quota }) => (
-          <span
-            key={account.id}
-            className="stack-seg tint"
-            style={{ ...tint(account.color), flexGrow: quota.total }}
-            title={`${account.label}: ${formatBytes(quota.used)} of ${formatBytes(quota.total)} used`}
-          >
-            <span style={{ transform: `scaleX(${Math.min(quota.used / quota.total, 1)})` }} />
-          </span>
-        ))}
-      </div>
-      <p className="capacity-note">
-        {formatBytes(used)} used of {formatBytes(total)}
-        {unread > 0 && `, not counting ${formatCount(unread, "account")} that can't be read`}
-      </p>
-    </section>
   );
 }

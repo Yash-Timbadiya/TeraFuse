@@ -27,11 +27,24 @@ export function formatCount(count: number, singular: string, plural = `${singula
   return `${countFormat.format(count)} ${count === 1 ? singular : plural}`;
 }
 
-/** One hue per palette slot; the lightness and chroma come from CSS so both themes work. */
-const HUES = [262, 155, 75, 335, 205, 300, 115, 20];
+/**
+ * Account colours, taken from the blue and green palettes: [light theme, dark theme].
+ * Order alternates blue and green so neighbouring accounts never look alike.
+ */
+const ACCOUNT_COLORS: [string, string][] = [
+  ["#023e8a", "#6cabfd"], // french blue
+  ["#38b000", "#77ff38"], // bright fern
+  ["#00b4d8", "#4ee1ff"], // turquoise surf
+  ["#008000", "#66ff66"], // green
+  ["#0508ae", "#5f61fa"], // deep twilight
+  ["#70e000", "#a9ff54"], // radioactive grass
+  ["#0096c7", "#44d0ff"], // blue green
+  ["#9ef01a", "#c5f675"], // slime lime
+];
 
 export function tint(color: number): CSSProperties {
-  return { "--h": HUES[color % HUES.length] } as CSSProperties;
+  const [light, dark] = ACCOUNT_COLORS[color % ACCOUNT_COLORS.length];
+  return { "--acct": `light-dark(${light}, ${dark})` } as CSSProperties;
 }
 
 export type Kind = "folder" | "video" | "image" | "audio" | "archive" | "document" | "file";
@@ -52,4 +65,26 @@ export function kindOf(name: string, isDir: boolean): Kind {
   if (isDir) return "folder";
   const extension = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
   return KIND_BY_EXTENSION.get(extension) ?? "file";
+}
+
+export const KIND_LABELS: Record<Kind, string> = {
+  folder: "Folder",
+  video: "Video",
+  image: "Image",
+  audio: "Audio",
+  archive: "Archive",
+  document: "Document",
+  file: "Other",
+};
+
+export function formatShare(part: number, whole: number): string {
+  if (whole <= 0) return "0%";
+  const share = (part / whole) * 100;
+  return share > 0 && share < 1 ? "<1%" : `${Math.round(share)}%`;
+}
+
+export function initials(label: string): string {
+  const words = label.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
 }
