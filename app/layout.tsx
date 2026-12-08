@@ -8,7 +8,7 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "TeraBox Hub",
+  title: "TeraFuse",
   description: "Every file from several TeraBox accounts in one list.",
   robots: { index: false, follow: false },
 };

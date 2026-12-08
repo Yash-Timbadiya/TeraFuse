@@ -1,6 +1,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { DATA_DIR } from "./config";
 import type { PublicAccount } from "./types";
 
 /**
@@ -13,7 +14,6 @@ export type StoredAccount = PublicAccount & {
   uk?: string;
 };
 
-const DATA_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "accounts.json");
 
 export const PALETTE_SIZE = 8;

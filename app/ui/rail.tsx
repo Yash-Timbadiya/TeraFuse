@@ -42,7 +42,7 @@ export function Rail({ place }: { place: Place }) {
                   <Layers className="size-4" aria-hidden="true" />
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate font-semibold text-foreground">TeraBox Hub</span>
+                  <span className="truncate font-semibold text-foreground">TeraFuse</span>
                   <span className="truncate text-xs text-muted-foreground">{formatCount(accounts.length, "account")}</span>
                 </span>
               </a>

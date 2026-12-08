@@ -1,8 +1,8 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { DATA_DIR, DEFAULT_DOWNLOAD_DIR } from "../config";
 import { readAccounts } from "../store";
 import { listDir, planDownload, TeraboxError, type Session } from "../terabox";
 import type {
@@ -22,7 +22,6 @@ import { partPath, progressPath, Transfer, TransferError } from "./transfer";
  * every half-finished file survive a restart of the app.
  */
 
-const DATA_DIR = path.join(/* turbopackIgnore: true */ process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "downloads.json");
 
 export const CONNECTION_LIMITS = { min: 1, max: 100, default: 16 };
@@ -51,7 +50,7 @@ type Stored = { settings?: Partial<DownloadSettings>; jobs?: DownloadJob[] };
 
 function defaultSettings(): DownloadSettings {
   return {
-    folder: path.join(os.homedir(), "Downloads", "TeraBox Hub"),
+    folder: DEFAULT_DOWNLOAD_DIR,
     connections: CONNECTION_LIMITS.default,
     parallel: PARALLEL_LIMITS.default,
   };
