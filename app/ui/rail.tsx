@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, use, useState } from "react";
-import { ArrowDownToLine, Braces, Layers, LayoutGrid, Plus, X } from "lucide-react";
+import { ArrowDownToLine, Braces, LayoutGrid, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,6 +25,7 @@ import { useExport } from "../client/export";
 import { formatBytes, formatCount, formatShare, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { go, linkTo, quotaUrl, type Place } from "../client/place";
+import { Logo } from "./logo";
 
 export function Rail({ place }: { place: Place }) {
   const { accounts, downloads } = useHub();
@@ -39,7 +40,7 @@ export function Rail({ place }: { place: Place }) {
             <SidebarMenuButton size="lg" asChild>
               <a {...linkTo({})}>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Layers className="size-4" aria-hidden="true" />
+                  <Logo className="size-5" />
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold text-foreground">TeraFuse</span>

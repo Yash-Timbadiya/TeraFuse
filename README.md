@@ -1,6 +1,11 @@
 <div align="center">
 
-# TeraFuse
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+    <img src="docs/logo.svg" alt="TeraFuse" width="340">
+  </picture>
+</h1>
 
 **Every TeraBox account you own, as one drive. Downloads at the full speed of your line.**
 
@@ -285,6 +290,7 @@ holds the session cookies, talks to TeraBox, and runs the downloads.
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
 | `app/api/` | Routes the page calls: accounts, quota, files, export, downloads, manage |
 | `app/hub.tsx`, `app/ui/` | The interface: file table, Downloads page, and the bar for file changes |
+| `app/ui/logo.tsx`, `app/icon.svg`, `docs/logo*.svg` | The logo: in the sidebar, as the tab icon, and as a lockup with the name |
 | `components/`, `hooks/`, `lib/data-table-*` | tablecn data table and shadcn/ui parts |
 | `.impeccable.md` | Design notes |
 
