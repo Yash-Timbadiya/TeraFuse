@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, use, useState } from "react";
+import { Suspense, use, useRef, useState } from "react";
 import type { ColumnDef, Row as TableRow } from "@tanstack/react-table";
 import {
   Braces,
@@ -12,10 +12,13 @@ import {
   FileText,
   Film,
   Folder,
+  FolderInput,
   FolderOpen,
   Image as ImageIcon,
   MoreHorizontal,
   Music,
+  Pencil,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { DataTable } from "@/components/data-table/data-table";
@@ -28,6 +31,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -37,9 +41,10 @@ import type { DataTableFeatures } from "@/lib/data-table-features";
 import type { Entry, PublicAccount } from "@/lib/types";
 import type { Tree } from "@/lib/walk";
 import { load } from "../client/data";
+import { useQueueDownloads } from "../client/downloads";
 import { exportUrl, useExport } from "../client/export";
 import { formatBytes, formatCount, formatDay, KIND_LABELS, kindOf, tint, type Kind } from "../client/format";
-import { useHub } from "../client/hub-context";
+import { useHub, type Pending } from "../client/hub-context";
 import { linkTo, parentOf, type Place } from "../client/place";
 
 export type Row = {
@@ -85,7 +90,7 @@ export function toRows(entries: Entry[], mergeFolders: boolean): Row[] {
 
 const KIND_ORDER: Kind[] = ["folder", "video", "image", "audio", "archive", "document", "file"];
 const KIND_OPTIONS = KIND_ORDER.map((value) => ({ label: KIND_LABELS[value], value }));
-const KIND_ICONS: Record<Kind, LucideIcon> = {
+export const KIND_ICONS: Record<Kind, LucideIcon> = {
   folder: Folder,
   video: Film,
   image: ImageIcon,
@@ -235,7 +240,9 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
           </Badge>
         </CardTitle>
         <CardDescription>
-          {truncated ? "The list was cut short, so this is not everything." : "Folders first. Sort, filter and export below."}
+          {truncated
+            ? "The list was cut short, so this is not everything."
+            : "Folders first. Download, rename, move or delete from the menu at the end of a row."}
         </CardDescription>
       </CardHeader>
 
@@ -279,7 +286,7 @@ const TAIL = 12;
  * "holiday.part1.rar" from "holiday.part2.rar". The head shrinks with an
  * ellipsis and the tail never does.
  */
-function SplitName({ name }: { name: string }) {
+export function SplitName({ name }: { name: string }) {
   if (name.length <= TAIL * 2) return <span className="truncate whitespace-pre">{name}</span>;
   return (
     <>
@@ -401,7 +408,38 @@ function MeasuredSize({ url }: { url: string }) {
 }
 
 function RowActions({ row, place }: { row: Row; place: Place }) {
+  const { accounts, setPending } = useHub();
+  const queue = useQueueDownloads();
   const [copied, setCopied] = useState(false);
+  // A folder merged from several accounts is several folders; changes are made in one account at a time.
+  const single = row.accountIds.length === 1;
+  const subject = { accountId: row.entry.accountId, path: row.path, name: row.name, isDir: row.isDir };
+  const openedBar = useRef(false);
+
+  function openBar(pending: Pending) {
+    openedBar.current = true;
+    setPending(pending);
+  }
+
+  /**
+   * A closing menu hands focus back to its button. After an item that opened
+   * the bar above the list, the bar is where the user carries on, so focus goes
+   * to the control it marks with data-first, or its first usable button.
+   */
+  function focusBar(event: Event) {
+    if (!openedBar.current) return;
+    openedBar.current = false;
+    const bar = document.querySelector("[data-action-bar]");
+    const target =
+      bar?.querySelector<HTMLElement>("[data-first]:not(:disabled)") ?? bar?.querySelector<HTMLElement>("button:not(:disabled)");
+    if (!target) return;
+    event.preventDefault();
+    target.focus();
+  }
+
+  function download() {
+    void queue(row.accountIds.map((accountId) => ({ accountId, path: row.path, name: row.name, size: row.size, isDir: row.isDir })));
+  }
 
   async function copyPath() {
     try {
@@ -420,7 +458,11 @@ function RowActions({ row, place }: { row: Row; place: Place }) {
           {copied ? <Check /> : <MoreHorizontal />}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" onCloseAutoFocus={focusBar}>
+        <DropdownMenuItem onSelect={download}>
+          <Download />
+          {row.isDir ? "Download folder" : "Download"}
+        </DropdownMenuItem>
         <DropdownMenuItem onSelect={copyPath}>
           <Copy />
           Copy path
@@ -442,6 +484,42 @@ function RowActions({ row, place }: { row: Row; place: Place }) {
                 View folder as JSON
               </a>
             </DropdownMenuItem>
+          </>
+        )}
+        <DropdownMenuSeparator />
+        {single ? (
+          <>
+            <DropdownMenuItem onSelect={() => openBar({ kind: "rename", subject })}>
+              <Pencil />
+              Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openBar({ kind: "move", subject })}>
+              <FolderInput />
+              Move to…
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openBar({ kind: "copy", subject })}>
+              <Copy />
+              Copy to…
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onSelect={() => openBar({ kind: "delete", subject })}>
+              <Trash2 />
+              Delete
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuLabel className="max-w-56 text-xs font-normal text-muted-foreground">
+              This folder is in {formatCount(row.accountIds.length, "account")}. Open one to rename, move or delete it there.
+            </DropdownMenuLabel>
+            {row.accountIds.map((id) => (
+              <DropdownMenuItem key={id} asChild>
+                <a {...linkTo({ scope: id, dir: parentOf(row.path) })}>
+                  <FolderOpen />
+                  Open in {accounts.find((account) => account.id === id)?.label ?? "account"}
+                </a>
+              </DropdownMenuItem>
+            ))}
           </>
         )}
       </DropdownMenuContent>

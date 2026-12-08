@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, Suspense, use, type FormEvent } from "react";
-import { CircleAlert, FolderOpen, Search, X } from "lucide-react";
+import { CircleAlert, Download, FolderOpen, FolderPlus, Search, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   Breadcrumb,
@@ -17,15 +17,18 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Listing } from "@/lib/types";
 import { load } from "../client/data";
+import { useQueueDownloads } from "../client/downloads";
 import { formatCount } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { go, linkTo, listingUrl, type Place } from "../client/place";
+import { ActionBar } from "./action-bar";
 import { FileTable, toRows } from "./file-table";
 import { AccountBars, CardWait, FolderMix, SpaceCard } from "./overview";
 import { Topbar } from "./topbar";
 
 export function Browser({ place }: { place: Place }) {
-  const { accounts } = useHub();
+  const { accounts, setPending } = useHub();
+  const queue = useQueueDownloads();
   const scopeAccount = accounts.find((account) => account.id === place.scope);
   const scopeLabel = scopeAccount?.label ?? "All accounts";
   const segments = place.dir.split("/").filter(Boolean);
@@ -33,13 +36,20 @@ export function Browser({ place }: { place: Place }) {
   const title = place.q ? `Results for “${place.q}”` : (segments.at(-1) ?? scopeLabel);
   const atRoot = segments.length === 0 && !place.q;
 
+  /** Everything in the open folder, from each account that is in view. */
+  function downloadFolder() {
+    const owners = scopeAccount ? [scopeAccount] : accounts;
+    void queue(owners.map((account) => ({ accountId: account.id, path: place.dir, name: segments.at(-1) ?? "", size: 0, isDir: true })));
+  }
+
   return (
     <>
       <Topbar>
         <SearchBox key={`${place.scope}:${place.q}`} place={place} scopeLabel={scopeLabel} />
       </Topbar>
 
-      <div className="mt-2 mb-6 min-w-0">
+      <div className="mt-2 mb-6 flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
         {/* At the top level the title already says where you are. */}
         <Breadcrumb className={atRoot ? "hidden" : undefined}>
           <BreadcrumbList>
@@ -77,6 +87,22 @@ export function Browser({ place }: { place: Place }) {
             {scopeAccount ? scopeAccount.host : `${formatCount(accounts.length, "account")} shown as one drive, merged by folder`}
           </p>
         )}
+        </div>
+        {!place.q && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setPending({ kind: "mkdir" })}>
+              <FolderPlus />
+              New folder
+            </Button>
+            {/* Not at the top level: one click there would queue a whole drive. Folder rows still offer it. */}
+            {!atRoot && (
+              <Button variant="outline" onClick={downloadFolder} title="Every file in this folder and its subfolders">
+                <Download />
+                Download folder
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {!place.q && (
@@ -92,6 +118,8 @@ export function Browser({ place }: { place: Place }) {
           </Suspense>
         </div>
       )}
+
+      <ActionBar place={place} />
 
       <Suspense key={url} fallback={<TableWait />}>
         <Ledger url={url} place={place} />

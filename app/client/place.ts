@@ -7,12 +7,16 @@ export type Place = {
   dir: string;
   q: string;
   connect: boolean;
+  /** The download list, in place of the files. */
+  downloads: boolean;
 };
 
 export function hrefFor(place: Partial<Place>): string {
   const params = new URLSearchParams();
   if (place.connect) {
     params.set("connect", "1");
+  } else if (place.downloads) {
+    params.set("downloads", "1");
   } else {
     if (place.scope && place.scope !== "all") params.set("a", place.scope);
     if (place.q) params.set("q", place.q);

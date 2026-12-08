@@ -14,10 +14,17 @@ export const HOSTS = ["www.terabox.com", "www.1024tera.com", "www.1024terabox.co
 
 const BASE_PARAMS = { app_id: "250528", web: "1", channel: "dubox", clienttype: "0" };
 const TIMEOUT_MS = 25_000;
+/** Moving or copying a big folder is done before TeraBox answers. */
+const WRITE_TIMEOUT_MS = 90_000;
 
 const ERRNO_NOT_LOGGED_IN = -6;
+const ERRNO_NAME_TAKEN = -8;
 const ERRNO_NOT_FOUND = -9;
+/** A batch change in which at least one item failed; the items carry their own errno. */
+const ERRNO_PARTLY_FAILED = 12;
 const ERRNO_NEEDS_JS_TOKEN = 4000023;
+/** Seen on write calls when the verification token is missing or stale. */
+const ERRNO_STALE_JS_TOKEN = 450016;
 const ERRNO_NETWORK = -1000;
 const ERRNO_BAD_RESPONSE = -1001;
 
@@ -35,6 +42,10 @@ export class TeraboxError extends Error {
   get notFound() {
     return this.errno === ERRNO_NOT_FOUND;
   }
+  /** TeraBox could not be reached at all, so trying again later may work. */
+  get unreachable() {
+    return this.errno === ERRNO_NETWORK;
+  }
 }
 
 function describe(errno: number): string {
@@ -42,7 +53,15 @@ function describe(errno: number): string {
     case ERRNO_NOT_LOGGED_IN:
       return "TeraBox does not accept this session. It has expired, or the cookie value is wrong.";
     case ERRNO_NOT_FOUND:
-      return "That folder does not exist in this account.";
+      return "That file or folder does not exist in this account.";
+    case ERRNO_NAME_TAKEN:
+      return "Something with that name is already there.";
+    case -7:
+      return "TeraBox does not allow that name.";
+    case -10:
+      return "This account does not have enough free space for that.";
+    case ERRNO_PARTLY_FAILED:
+      return "TeraBox could not make that change.";
     case 9000:
       return "TeraBox is not available from this network's region.";
     case ERRNO_NEEDS_JS_TOKEN:
@@ -73,9 +92,9 @@ function headersFor(session: Session, host: string): HeadersInit {
   };
 }
 
-async function fetchOrThrow(url: URL | string, init: RequestInit): Promise<Response> {
+async function fetchOrThrow(url: URL | string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
   try {
-    return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new TeraboxError("Could not reach TeraBox (network problem or timeout).", ERRNO_NETWORK);
   }
@@ -83,15 +102,36 @@ async function fetchOrThrow(url: URL | string, init: RequestInit): Promise<Respo
 
 type Json = Record<string, unknown>;
 
-/** One API call, no errno interpretation. Returns the parsed body and response headers. */
-async function raw(session: Session, pathname: string, params: Record<string, string>) {
+/** Form fields for a write call. Spaces go out as %20: TeraBox does not read "+" as a space here. */
+function formBody(fields: Record<string, string>): string {
+  return Object.entries(fields)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+    .join("&");
+}
+
+/**
+ * One API call, no errno interpretation. Returns the parsed body and response
+ * headers. With `form` it is a POST, which is how TeraBox takes changes.
+ */
+async function raw(session: Session, pathname: string, params: Record<string, string>, form?: Record<string, string>) {
   const host = hostOf(session);
   const url = new URL(`https://${host}${pathname}`);
   for (const [key, value] of Object.entries({ ...BASE_PARAMS, ...params })) url.searchParams.set(key, value);
   const jsToken = jsTokens.get(session.ndus);
   if (jsToken) url.searchParams.set("jsToken", jsToken);
 
-  const response = await fetchOrThrow(url, { headers: headersFor(session, host) });
+  const headers = headersFor(session, host);
+  const response = form
+    ? await fetchOrThrow(
+        url,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/x-www-form-urlencoded" },
+          body: formBody(form),
+        },
+        WRITE_TIMEOUT_MS,
+      )
+    : await fetchOrThrow(url, { headers });
   if (!response.ok) {
     throw new TeraboxError(`TeraBox answered with HTTP ${response.status}.`, ERRNO_BAD_RESPONSE);
   }
@@ -141,16 +181,25 @@ async function refreshJsToken(session: Session): Promise<void> {
   jsTokens.set(session.ndus, token);
 }
 
-/** An API call that must come back with errno 0, with the two recoverable errnos retried once. */
-async function call(session: Session, pathname: string, params: Record<string, string> = {}): Promise<Json> {
+/**
+ * An API call that must come back with errno 0, with the recoverable errnos
+ * retried once. An errno listed in `tolerate` is returned for the caller to read.
+ */
+async function call(
+  session: Session,
+  pathname: string,
+  params: Record<string, string> = {},
+  form?: Record<string, string>,
+  tolerate: number[] = [],
+): Promise<Json> {
   let triedToken = false;
   let triedHost = false;
   for (;;) {
-    const { body, headers } = await raw(session, pathname, params);
+    const { body, headers } = await raw(session, pathname, params, form);
     const errno = Number(body.errno ?? 0);
-    if (errno === 0) return body;
+    if (errno === 0 || tolerate.includes(errno)) return body;
 
-    if (errno === ERRNO_NEEDS_JS_TOKEN && !triedToken) {
+    if ((errno === ERRNO_NEEDS_JS_TOKEN || errno === ERRNO_STALE_JS_TOKEN) && !triedToken) {
       triedToken = true;
       await refreshJsToken(session);
       continue;
@@ -280,4 +329,116 @@ export async function searchFiles(
     entries: list.map((item) => toEntry(account.id, item)),
     truncated: Number(body.has_more) === 1 || list.length >= PAGE_SIZE,
   };
+}
+
+/**
+ * TeraBox sets a download's speed limit by the client that asks for the link,
+ * and writes it into the link it hands out (`tsl`, in KB/s). Measured on free
+ * accounts in December 2026: 50 for the Windows client's User-Agent, 30 for a
+ * browser's, 1000 per connection for the phone app's. So download links are
+ * asked for, and used, the way the phone app does.
+ */
+const DOWNLOAD_AGENT = "dubox;4.7.1;iPhone;ios-iphone;15.3.1;en_IN;JSbridge4.4.0;jointBridge;1.1.0;";
+
+export type DownloadPlan = {
+  name: string;
+  size: number;
+  /** HTTPS addresses of the same file, one per file server, in TeraBox's order of preference. */
+  urls: string[];
+  /** Headers to send with every request for the file's bytes. Never the session cookie. */
+  headers: Record<string, string>;
+};
+
+function httpsUrls(list: unknown): string[] {
+  const urls = new Map<string, string>();
+  for (const item of Array.isArray(list) ? list : []) {
+    const value = (item as Json | null)?.url;
+    if (typeof value !== "string" || !URL.canParse(value)) continue;
+    const url = new URL(value);
+    // TeraBox lists each server twice, over https and plain http. One address per server, https only.
+    if (url.protocol === "https:" && !urls.has(url.host)) urls.set(url.host, value);
+  }
+  return [...urls.values()];
+}
+
+/**
+ * Finds where a file can be downloaded from. Two steps, as the apps do it:
+ * the file's details name the regional download host, and that host's
+ * "locatedownload" lists every file server holding the file. Spreading
+ * connections over those servers is what makes a download fast; a single
+ * server shares one allowance between all connections to it.
+ */
+export async function planDownload(session: Session, path: string): Promise<DownloadPlan> {
+  const metas = await call(session, "/api/filemetas", { target: JSON.stringify([path]), dlink: "1" });
+  const info = (Array.isArray(metas.info) ? metas.info[0] : undefined) as Json | undefined;
+  const itemErrno = Number(info?.errno ?? 0);
+  if (!info || itemErrno !== 0) throw new TeraboxError(describe(itemErrno || ERRNO_NOT_FOUND), itemErrno || ERRNO_NOT_FOUND);
+  if (Number(info.isdir) === 1) throw new TeraboxError("That is a folder, not a file.", ERRNO_BAD_RESPONSE);
+
+  const dlink = httpsUrl(info.dlink);
+  if (!dlink || !URL.canParse(dlink)) {
+    throw new TeraboxError("TeraBox did not give a download address for this file.", ERRNO_BAD_RESPONSE);
+  }
+  const name = typeof info.server_filename === "string" ? info.server_filename : path.slice(path.lastIndexOf("/") + 1);
+  const plan = { name, size: Number(info.size) || 0, headers: { "User-Agent": DOWNLOAD_AGENT } };
+  const asked = { Cookie: `ndus=${session.ndus}`, "User-Agent": DOWNLOAD_AGENT };
+
+  const locate = new URL(`https://${new URL(dlink).host}/rest/2.0/pcs/file`);
+  const query = { ...BASE_PARAMS, method: "locatedownload", path, ver: "4.0", dtype: "0", esl: "1", ehps: "1", check_blue: "1" };
+  for (const [key, value] of Object.entries(query)) locate.searchParams.set(key, value);
+  try {
+    const response = await fetchOrThrow(locate, { headers: asked });
+    const body = (await response.json()) as Json;
+    const urls = httpsUrls(body.urls);
+    if (urls.length > 0) return { ...plan, urls };
+  } catch {
+    // Fall through to the one address every account has.
+  }
+
+  // The plain download link redirects to one file server. Followed by hand so
+  // the session cookie goes to TeraBox's own host and no further.
+  const hop = await fetchOrThrow(dlink, { headers: asked, redirect: "manual" });
+  await hop.body?.cancel().catch(() => undefined);
+  const location = hop.headers.get("location");
+  const url = location && URL.canParse(location, dlink) ? new URL(location, dlink) : undefined;
+  if (!url || url.protocol !== "https:") {
+    throw new TeraboxError("TeraBox did not give a download address for this file.", ERRNO_BAD_RESPONSE);
+  }
+  return { ...plan, urls: [url.toString()] };
+}
+
+/** Creates a folder and returns the path TeraBox gave it, which differs from the one asked for if that name was taken. */
+export async function makeDir(session: Session, path: string): Promise<string> {
+  const body = await call(session, "/api/create", { a: "commit" }, { path, isdir: "1", block_list: "[]" });
+  return typeof body.path === "string" && body.path ? body.path : path;
+}
+
+export type Change =
+  | { op: "rename"; path: string; name: string }
+  | { op: "move" | "copy"; path: string; dest: string }
+  | { op: "delete"; path: string };
+
+/**
+ * Renames, moves, copies or deletes one file or folder inside an account.
+ * Deleting sends it to the account's recycle bin. A name that is already taken
+ * fails instead of being quietly changed.
+ */
+export async function changeFile(session: Session, change: Change): Promise<void> {
+  const name = change.path.slice(change.path.lastIndexOf("/") + 1);
+  const item =
+    change.op === "delete"
+      ? change.path
+      : change.op === "rename"
+        ? { path: change.path, newname: change.name }
+        : { path: change.path, dest: change.dest, newname: name };
+  const body = await call(
+    session,
+    "/api/filemanager",
+    { opera: change.op, onnest: "fail" },
+    { async: "0", filelist: JSON.stringify([item]), ondup: "fail" },
+    [ERRNO_PARTLY_FAILED],
+  );
+  const failed = (Array.isArray(body.info) ? (body.info as Json[]) : []).find((entry) => Number(entry.errno ?? 0) !== 0);
+  const errno = failed ? Number(failed.errno) : Number(body.errno ?? 0);
+  if (errno !== 0) throw new TeraboxError(describe(errno), errno);
 }

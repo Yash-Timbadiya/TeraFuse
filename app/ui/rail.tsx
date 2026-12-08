@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, use, useState } from "react";
-import { Braces, Layers, LayoutGrid, Plus, X } from "lucide-react";
+import { ArrowDownToLine, Braces, Layers, LayoutGrid, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -20,14 +20,16 @@ import {
 } from "@/components/ui/sidebar";
 import type { PublicAccount, Quota } from "@/lib/types";
 import { load, send } from "../client/data";
+import { isActive } from "../client/downloads";
 import { useExport } from "../client/export";
 import { formatBytes, formatCount, formatShare, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { go, linkTo, quotaUrl, type Place } from "../client/place";
 
 export function Rail({ place }: { place: Place }) {
-  const { accounts } = useHub();
-  const browsing = !place.connect;
+  const { accounts, downloads } = useHub();
+  const browsing = !place.connect && !place.downloads;
+  const activeDownloads = downloads?.jobs.filter(isActive).length ?? 0;
 
   return (
     <Sidebar>
@@ -62,6 +64,15 @@ export function Rail({ place }: { place: Place }) {
                   </a>
                 </SidebarMenuButton>
                 <SidebarMenuBadge>{accounts.length}</SidebarMenuBadge>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild isActive={place.downloads && !place.connect}>
+                  <a {...linkTo({ downloads: true })}>
+                    <ArrowDownToLine aria-hidden="true" />
+                    <span>Downloads</span>
+                  </a>
+                </SidebarMenuButton>
+                {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroup>
