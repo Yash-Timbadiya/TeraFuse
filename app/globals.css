@@ -80,14 +80,18 @@
   --ring: #2381fc;
   --success: #38b000;
 
-  --sidebar: #ffffff;
+  /* The sidebar is the grey frame around the white inset panel (the dashboard-01 layout). */
+  --sidebar: #f4f4f5;
   --sidebar-foreground: #3f3f46;
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #f4f4f5;
+  --sidebar-accent: #e7e7ea;
   --sidebar-accent-foreground: #0a0a0a;
   --sidebar-border: #e4e4e7;
   --sidebar-ring: var(--ring);
+
+  /* Motion: a strong ease-out for things that enter or respond to a press. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
@@ -117,9 +121,9 @@
   --ring: #2381fc;
   --success: #38b000;
 
-  --sidebar: #0a0a0a;
+  --sidebar: #000000;
   --sidebar-foreground: #d4d4d8;
-  --sidebar-accent: #18181a;
+  --sidebar-accent: #1a1a1c;
   --sidebar-accent-foreground: #fafafa;
   --sidebar-border: #232326;
 }
@@ -138,9 +142,18 @@
     @apply border-border outline-ring/50;
   }
 
+  html {
+    scrollbar-color: color-mix(in oklab, var(--muted-foreground) 45%, transparent) transparent;
+  }
+
   body {
     @apply bg-canvas text-foreground antialiased;
     font-feature-settings: "tnum" 1;
+    caret-color: var(--primary);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 22%, transparent);
   }
 
   button:not(:disabled),

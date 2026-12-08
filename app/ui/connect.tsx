@@ -1,21 +1,21 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, CircleAlert } from "lucide-react";
+import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Kbd } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
 import type { PublicAccount } from "@/lib/types";
 import { send } from "../client/data";
 import { useHub } from "../client/hub-context";
-import { go, linkTo } from "../client/place";
-import { Topbar } from "./topbar";
+import { go } from "../client/place";
 
-function Key({ children }: { children: ReactNode }) {
-  return <kbd className="rounded-md border bg-muted px-1.5 py-0.5 font-sans text-[0.8em] font-medium text-foreground">{children}</kbd>;
-}
+const Key = Kbd;
 
 const STEPS: { title: ReactNode; body: ReactNode }[] = [
   {
@@ -54,6 +54,7 @@ export function Connect() {
   const { accounts, refresh } = useHub();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [showCookie, setShowCookie] = useState(false);
   const first = accounts.length === 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -72,23 +73,13 @@ export function Connect() {
       return;
     }
     refresh();
+    toast.success(`${result.data.account.label} connected`, { description: "Its files are in the list now." });
     go({ scope: result.data.account.id });
   }
 
   return (
     <>
-      <Topbar connectAction={false}>
-        {!first && (
-          <Button asChild variant="ghost" size="sm">
-            <a {...linkTo({})}>
-              <ArrowLeft />
-              Back to files
-            </a>
-          </Button>
-        )}
-      </Topbar>
-
-      <div className="mt-2 mb-6 max-w-2xl">
+      <div className="max-w-2xl">
         <h1 className="text-2xl font-semibold tracking-tight">
           {first ? "Connect your first TeraBox account" : "Connect another account"}
         </h1>
@@ -99,7 +90,7 @@ export function Connect() {
       </div>
 
       <div className="grid max-w-6xl items-start gap-4 @3xl/main:grid-cols-[1.2fr_1fr]">
-        <Card>
+        <Card className="shadow-xs">
           <CardHeader>
             <CardTitle>How to get the cookie</CardTitle>
             <CardDescription>Four steps, about a minute.</CardDescription>
@@ -121,7 +112,7 @@ export function Connect() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="shadow-xs">
           <CardHeader>
             <CardTitle>Account details</CardTitle>
             <CardDescription>The cookie opens the whole account, like a password.</CardDescription>
@@ -130,17 +121,30 @@ export function Connect() {
             <form className="grid gap-4" onSubmit={submit}>
               <div className="grid gap-2">
                 <Label htmlFor="connect-cookie">ndus cookie value</Label>
-                <Input
-                  id="connect-cookie"
-                  name="cookie"
-                  type="password"
-                  required
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="Paste here"
-                  aria-describedby={problem ? "connect-problem" : undefined}
-                  aria-invalid={problem ? true : undefined}
-                />
+                <InputGroup>
+                  <InputGroupInput
+                    id="connect-cookie"
+                    name="cookie"
+                    type={showCookie ? "text" : "password"}
+                    required
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="Paste here"
+                    className="font-mono"
+                    aria-describedby={problem ? "connect-problem" : undefined}
+                    aria-invalid={problem ? true : undefined}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton
+                      size="icon-xs"
+                      onClick={() => setShowCookie((shown) => !shown)}
+                      aria-label={showCookie ? "Hide the cookie" : "Show the cookie"}
+                      aria-pressed={showCookie}
+                    >
+                      {showCookie ? <EyeOff /> : <Eye />}
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                </InputGroup>
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="connect-label">

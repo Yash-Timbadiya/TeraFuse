@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, use, useRef, useState } from "react";
+import { Suspense, use, useRef, useState, type ReactNode } from "react";
+import { endOfDay, startOfDay } from "date-fns";
+import { toast } from "sonner";
 import type { ColumnDef, Row as TableRow } from "@tanstack/react-table";
 import {
   Braces,
-  Check,
   Copy,
   Download,
   File,
@@ -26,6 +27,20 @@ import { DataTableColumnHeader } from "@/components/data-table/data-table-column
 import { DataTableToolbar } from "@/components/data-table/data-table-toolbar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  Drawer,
+  DrawerClose,
+  DrawerContent,
+  DrawerDescription,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@/components/ui/drawer";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
@@ -40,12 +55,13 @@ import { useDataTable } from "@/hooks/use-data-table";
 import type { DataTableFeatures } from "@/lib/data-table-features";
 import type { Entry, PublicAccount } from "@/lib/types";
 import type { Tree } from "@/lib/walk";
-import { load } from "../client/data";
+import { load, send } from "../client/data";
 import { useQueueDownloads } from "../client/downloads";
 import { exportUrl, useExport } from "../client/export";
-import { formatBytes, formatCount, formatDay, KIND_LABELS, kindOf, tint, type Kind } from "../client/format";
-import { useHub, type Pending } from "../client/hub-context";
+import { formatBytes, formatCount, formatDay, formatMoment, KIND_LABELS, kindOf, tint, type Kind } from "../client/format";
+import { useHub, type Pending, type Subject } from "../client/hub-context";
 import { linkTo, parentOf, type Place } from "../client/place";
+import { Confirm } from "./confirm";
 
 export type Row = {
   key: string;
@@ -199,6 +215,15 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
       header: ({ column }) => <DataTableColumnHeader column={column} label="Modified" />,
       cell: ({ row }) => <span className="text-muted-foreground tabular-nums">{formatDay(row.original.mtime)}</span>,
       sortFn: foldersFirst((a, b) => a.mtime - b.mtime || byName.compare(a.name, b.name)),
+      // The toolbar's date picker stores one day, or the first and last day of a range, in milliseconds.
+      filterFn: (row, _columnId, value: unknown) => {
+        const days = (Array.isArray(value) ? value : [value]).map(Number).filter((day) => Number.isFinite(day) && day > 0);
+        if (days.length === 0) return true;
+        const when = row.original.mtime * 1000;
+        return when >= startOfDay(days[0]).getTime() && when <= endOfDay(days[1] ?? days[0]).getTime();
+      },
+      meta: { label: "Modified", variant: "date" },
+      enableColumnFilter: true,
       size: 120,
     },
     {
@@ -231,7 +256,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
   const kindColumn = table.getColumn("kind");
 
   return (
-    <Card>
+    <Card className="shadow-xs">
       <CardHeader>
         <CardTitle id="files-title" className="flex items-center gap-2">
           {place.q ? "Search results" : "Files"}
@@ -242,7 +267,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
         <CardDescription>
           {truncated
             ? "The list was cut short, so this is not everything."
-            : "Folders first. Download, rename, move or delete from the menu at the end of a row."}
+            : "Folders first. Open a file's name for its details, or use the menu at the end of a row."}
         </CardDescription>
       </CardHeader>
 
@@ -310,9 +335,15 @@ function NameCell({ row, place }: { row: Row; place: Place }) {
             <SplitName name={row.name} />
           </a>
         ) : (
-          <span className="flex min-w-0 max-w-full font-medium text-foreground" title={row.name}>
-            <SplitName name={row.name} />
-          </span>
+          <FileDetails row={row} place={place}>
+            <button
+              type="button"
+              className="flex min-w-0 max-w-full cursor-pointer text-left font-medium text-foreground hover:text-link hover:underline"
+              title={row.name}
+            >
+              <SplitName name={row.name} />
+            </button>
+          </FileDetails>
         )}
         {place.q && (
           <span className="truncate text-xs text-muted-foreground">
@@ -407,17 +438,53 @@ function MeasuredSize({ url }: { url: string }) {
   );
 }
 
-function RowActions({ row, place }: { row: Row; place: Place }) {
-  const { accounts, setPending } = useHub();
-  const queue = useQueueDownloads();
-  const [copied, setCopied] = useState(false);
-  // A folder merged from several accounts is several folders; changes are made in one account at a time.
-  const single = row.accountIds.length === 1;
-  const subject = { accountId: row.entry.accountId, path: row.path, name: row.name, isDir: row.isDir };
-  const openedBar = useRef(false);
+/** Deleting one file or folder, asked in a dialog. Returns an error to show, or nothing when it worked. */
+function useDelete(subject: Subject) {
+  const { accounts, refresh } = useHub();
+  const [asking, setAsking] = useState(false);
+  const owner = accounts.find((account) => account.id === subject.accountId)?.label ?? "the account";
 
-  function openBar(pending: Pending) {
-    openedBar.current = true;
+  async function run(): Promise<string | void> {
+    const result = await send("/api/manage", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ op: "delete", accountId: subject.accountId, path: subject.path }),
+    });
+    if (!result.ok) return result.error;
+    toast.success(`“${subject.name}” moved to the recycle bin`, { description: `In the TeraBox recycle bin of ${owner}.` });
+    refresh();
+  }
+
+  const dialog = (
+    <Confirm
+      open={asking}
+      onOpenChange={setAsking}
+      title={`Delete “${subject.name}”?`}
+      description={`${subject.isDir ? "The folder and everything in it go" : "It goes"} to the TeraBox recycle bin of ${owner}, where it can be restored from the TeraBox website.`}
+      action="Delete"
+      busyAction="Deleting…"
+      run={run}
+    />
+  );
+  return { ask: () => setAsking(true), dialog };
+}
+
+async function copyPath(path: string) {
+  try {
+    await navigator.clipboard.writeText(path);
+    toast.success("Path copied", { description: path });
+  } catch {
+    toast.error("The browser did not allow copying. Select the path and copy it by hand.");
+  }
+}
+
+/** Opens the bar above the list for a change, and moves focus there once the menu or drawer has closed. */
+function useOpenBar() {
+  const { setPending } = useHub();
+  const opened = useRef(false);
+
+  function open(pending: Pending) {
+    opened.current = true;
     setPending(pending);
   }
 
@@ -427,8 +494,8 @@ function RowActions({ row, place }: { row: Row; place: Place }) {
    * to the control it marks with data-first, or its first usable button.
    */
   function focusBar(event: Event) {
-    if (!openedBar.current) return;
-    openedBar.current = false;
+    if (!opened.current) return;
+    opened.current = false;
     const bar = document.querySelector("[data-action-bar]");
     const target =
       bar?.querySelector<HTMLElement>("[data-first]:not(:disabled)") ?? bar?.querySelector<HTMLElement>("button:not(:disabled)");
@@ -437,117 +504,257 @@ function RowActions({ row, place }: { row: Row; place: Place }) {
     target.focus();
   }
 
+  return { open, focusBar };
+}
+
+function subjectOf(row: Row): Subject {
+  return { accountId: row.entry.accountId, path: row.path, name: row.name, isDir: row.isDir };
+}
+
+/**
+ * A file's details in a drawer, as in the dashboard-01 table: from the right on
+ * a wide screen, from the bottom on a phone. The actions are the row menu's.
+ */
+function FileDetails({ row, place, children }: { row: Row; place: Place; children: ReactNode }) {
+  const { accounts } = useHub();
+  const isMobile = useIsMobile();
+  const queue = useQueueDownloads();
+  const [open, setOpen] = useState(false);
+  const { open: openBar } = useOpenBar();
+  const subject = subjectOf(row);
+  const remove = useDelete(subject);
+  const owners = row.accountIds.flatMap((id) => accounts.find((account) => account.id === id) ?? []);
+  const Icon = KIND_ICONS[row.kind];
+
+  function change(pending: Pending) {
+    setOpen(false);
+    openBar(pending);
+  }
+
+  return (
+    <>
+      <Drawer direction={isMobile ? "bottom" : "right"} open={open} onOpenChange={setOpen}>
+        <DrawerTrigger asChild>{children}</DrawerTrigger>
+        <DrawerContent>
+          <DrawerHeader className="gap-1">
+            <DrawerTitle className="break-all">{row.name}</DrawerTitle>
+            <DrawerDescription>
+              {KIND_LABELS[row.kind]} · {formatBytes(row.size)}
+            </DrawerDescription>
+          </DrawerHeader>
+          <div className="flex flex-col gap-5 overflow-y-auto overscroll-contain px-4 text-sm">
+            {row.entry.thumb ? (
+              // Signed, short-lived URLs on TeraBox's own hosts: nothing for next/image to optimise or cache.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={row.entry.thumb}
+                alt=""
+                className="aspect-video w-full rounded-lg bg-muted object-cover outline -outline-offset-1 outline-black/10 dark:outline-white/10"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <Icon className="size-10" aria-hidden="true" />
+              </div>
+            )}
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3">
+              <dt className="text-muted-foreground">Size</dt>
+              <dd className="font-medium tabular-nums">{formatBytes(row.size)}</dd>
+              <dt className="text-muted-foreground">Type</dt>
+              <dd>{KIND_LABELS[row.kind]}</dd>
+              <dt className="text-muted-foreground">Account</dt>
+              <dd>
+                <Owners owners={owners} />
+              </dd>
+              <dt className="text-muted-foreground">Modified</dt>
+              <dd className="tabular-nums">{formatMoment(row.mtime)}</dd>
+            </dl>
+            <div className="grid gap-2">
+              <span className="text-muted-foreground" id={`path-${row.key}`}>
+                Path
+              </span>
+              <InputGroup>
+                <InputGroupInput readOnly value={row.path} aria-labelledby={`path-${row.key}`} className="font-mono text-xs" />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="icon-xs" aria-label="Copy path" onClick={() => copyPath(row.path)}>
+                    <Copy />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </div>
+            {place.q && (
+              <Button asChild variant="outline" className="w-fit">
+                <a {...linkTo({ scope: row.entry.accountId, dir: parentOf(row.path) })}>
+                  <FolderOpen />
+                  Open its folder
+                </a>
+              </Button>
+            )}
+          </div>
+          <DrawerFooter>
+            <Button
+              onClick={() => {
+                setOpen(false);
+                void queue([{ accountId: row.entry.accountId, path: row.path, name: row.name, size: row.size, isDir: false }]);
+              }}
+            >
+              <Download />
+              Download
+            </Button>
+            <ButtonGroup className="w-full *:flex-1">
+              <Button variant="outline" onClick={() => change({ kind: "rename", subject })}>
+                <Pencil />
+                Rename
+              </Button>
+              <Button variant="outline" onClick={() => change({ kind: "move", subject })}>
+                <FolderInput />
+                Move
+              </Button>
+              <Button variant="outline" onClick={() => change({ kind: "copy", subject })}>
+                <Copy />
+                Copy
+              </Button>
+            </ButtonGroup>
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive"
+              onClick={() => {
+                setOpen(false);
+                remove.ask();
+              }}
+            >
+              <Trash2 />
+              Delete
+            </Button>
+            <DrawerClose asChild>
+              <Button variant="outline">Close</Button>
+            </DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
+      {remove.dialog}
+    </>
+  );
+}
+
+function RowActions({ row, place }: { row: Row; place: Place }) {
+  const { accounts } = useHub();
+  const queue = useQueueDownloads();
+  const { open: openBar, focusBar } = useOpenBar();
+  // A folder merged from several accounts is several folders; changes are made in one account at a time.
+  const single = row.accountIds.length === 1;
+  const subject = subjectOf(row);
+  const remove = useDelete(subject);
+
   function download() {
     void queue(row.accountIds.map((accountId) => ({ accountId, path: row.path, name: row.name, size: row.size, isDir: row.isDir })));
   }
 
-  async function copyPath() {
-    try {
-      await navigator.clipboard.writeText(row.path);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      setCopied(false);
-    }
-  }
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-8" aria-label={`Actions for ${row.name}`}>
-          {copied ? <Check /> : <MoreHorizontal />}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" onCloseAutoFocus={focusBar}>
-        <DropdownMenuItem onSelect={download}>
-          <Download />
-          {row.isDir ? "Download folder" : "Download"}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={copyPath}>
-          <Copy />
-          Copy path
-        </DropdownMenuItem>
-        {place.q && (
-          <DropdownMenuItem asChild>
-            <a {...linkTo({ scope: row.entry.accountId, dir: parentOf(row.path) })}>
-              <FolderOpen />
-              Open its folder
-            </a>
+    <>
+      <DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="size-8 data-[state=open]:bg-accent" aria-label={`Actions for ${row.name}`}>
+                <MoreHorizontal />
+              </Button>
+            </DropdownMenuTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="left">Download, rename, move…</TooltipContent>
+        </Tooltip>
+        <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={focusBar}>
+          <DropdownMenuItem onSelect={download}>
+            <Download />
+            {row.isDir ? "Download folder" : "Download"}
           </DropdownMenuItem>
-        )}
-        {row.isDir && (
-          <>
-            <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={() => copyPath(row.path)}>
+            <Copy />
+            Copy path
+          </DropdownMenuItem>
+          {place.q && (
             <DropdownMenuItem asChild>
-              <a href={exportUrl(place.scope === "all" ? "all" : row.entry.accountId, row.path)} target="_blank" rel="noreferrer">
-                <Braces />
-                View folder as JSON
+              <a {...linkTo({ scope: row.entry.accountId, dir: parentOf(row.path) })}>
+                <FolderOpen />
+                Open its folder
               </a>
             </DropdownMenuItem>
-          </>
-        )}
-        <DropdownMenuSeparator />
-        {single ? (
-          <>
-            <DropdownMenuItem onSelect={() => openBar({ kind: "rename", subject })}>
-              <Pencil />
-              Rename
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openBar({ kind: "move", subject })}>
-              <FolderInput />
-              Move to…
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openBar({ kind: "copy", subject })}>
-              <Copy />
-              Copy to…
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => openBar({ kind: "delete", subject })}>
-              <Trash2 />
-              Delete
-            </DropdownMenuItem>
-          </>
-        ) : (
-          <>
-            <DropdownMenuLabel className="max-w-56 text-xs font-normal text-muted-foreground">
-              This folder is in {formatCount(row.accountIds.length, "account")}. Open one to rename, move or delete it there.
-            </DropdownMenuLabel>
-            {row.accountIds.map((id) => (
-              <DropdownMenuItem key={id} asChild>
-                <a {...linkTo({ scope: id, dir: parentOf(row.path) })}>
-                  <FolderOpen />
-                  Open in {accounts.find((account) => account.id === id)?.label ?? "account"}
+          )}
+          {row.isDir && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <a href={exportUrl(place.scope === "all" ? "all" : row.entry.accountId, row.path)} target="_blank" rel="noreferrer">
+                  <Braces />
+                  View folder as JSON
                 </a>
               </DropdownMenuItem>
-            ))}
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+            </>
+          )}
+          <DropdownMenuSeparator />
+          {single ? (
+            <>
+              <DropdownMenuItem onSelect={() => openBar({ kind: "rename", subject })}>
+                <Pencil />
+                Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openBar({ kind: "move", subject })}>
+                <FolderInput />
+                Move to…
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openBar({ kind: "copy", subject })}>
+                <Copy />
+                Copy to…
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onSelect={remove.ask}>
+                <Trash2 />
+                Delete…
+              </DropdownMenuItem>
+            </>
+          ) : (
+            <>
+              <DropdownMenuLabel className="max-w-56 text-xs font-normal text-muted-foreground">
+                This folder is in {formatCount(row.accountIds.length, "account")}. Open one to rename, move or delete it there.
+              </DropdownMenuLabel>
+              {row.accountIds.map((id) => (
+                <DropdownMenuItem key={id} asChild>
+                  <a {...linkTo({ scope: id, dir: parentOf(row.path) })}>
+                    <FolderOpen />
+                    Open in {accounts.find((account) => account.id === id)?.label ?? "account"}
+                  </a>
+                </DropdownMenuItem>
+              ))}
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {remove.dialog}
+    </>
   );
 }
 
 function ExportButtons({ scope, dir, disabled }: { scope: string; dir: string; disabled: boolean }) {
-  const { busy, error, save, viewUrl } = useExport(scope, dir);
-  const why = disabled ? "Export works on folders, not search results." : undefined;
+  const { busy, save, viewUrl } = useExport(scope, dir);
+  const why = disabled ? "Export works on folders, not search results." : "Every folder and file below this one, with sizes";
 
   return (
-    <div className="flex items-center gap-2">
-      {error && (
-        <span className="hidden max-w-72 text-xs text-destructive md:block" role="alert">
-          {error}
-        </span>
-      )}
-      <Button variant="ghost" asChild disabled={disabled}>
-        <a href={disabled ? undefined : viewUrl} target="_blank" rel="noreferrer" aria-disabled={disabled} title={why}>
-          <Braces />
-          Open JSON
-        </a>
-      </Button>
-      <Button onClick={save} disabled={disabled || busy} title={why ?? "Every folder and file below this one, with sizes"}>
-        <Download />
-        {busy ? "Reading folders…" : "Export JSON"}
-      </Button>
-    </div>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <ButtonGroup>
+          <Button variant="outline" asChild disabled={disabled}>
+            <a href={disabled ? undefined : viewUrl} target="_blank" rel="noreferrer" aria-disabled={disabled}>
+              <Braces />
+              Open JSON
+            </a>
+          </Button>
+          <Button variant="outline" onClick={save} disabled={disabled || busy}>
+            <Download />
+            {busy ? "Reading folders…" : "Export JSON"}
+          </Button>
+        </ButtonGroup>
+      </TooltipTrigger>
+      <TooltipContent>{why}</TooltipContent>
+    </Tooltip>
   );
 }

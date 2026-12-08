@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import type { DownloadJob, DownloadRequest, DownloadsAdded, DownloadSettings, DownloadsSnapshot } from "@/lib/types";
 import { send, type Result } from "./data";
 import { formatCount } from "./format";
-import { useHub, type Pending } from "./hub-context";
+import { toast } from "sonner";
+import { useHub } from "./hub-context";
+import { go } from "./place";
 
 /** Still to be worked on by the app, as opposed to paused, failed or finished. */
 export function isActive(job: DownloadJob): boolean {
@@ -71,30 +73,38 @@ export function saveDownloadSettings(settings: DownloadSettings) {
   return post<DownloadsSnapshot>("/api/downloads/settings", "PUT", settings);
 }
 
-function noteFor(result: Result<DownloadsAdded>): Pending {
-  if (!result.ok) return { kind: "note", tone: "error", text: result.error };
+/** Says how a request to download went, in a toast that can open the download list. */
+function report(result: Result<DownloadsAdded>, id: string | number | undefined): void {
+  if (!result.ok) {
+    toast.error(result.error, { id });
+    return;
+  }
   const { added, skipped, truncated } = result.data;
   const parts: string[] = [];
   if (added > 0) parts.push(`${formatCount(added, "file")} added to Downloads.`);
   if (skipped > 0) parts.push(added > 0 ? `${formatCount(skipped, "file")} already there.` : "Already in Downloads.");
   if (added === 0 && skipped === 0) parts.push("There are no files in that folder.");
-  if (truncated) parts.push("The folder holds more files than one request takes; download its subfolders one at a time for the rest.");
-  return { kind: "note", tone: added > 0 ? "done" : "error", text: parts.join(" "), toDownloads: added > 0 || skipped > 0 };
+  const description = truncated
+    ? "The folder holds more files than one request takes; download its subfolders one at a time for the rest."
+    : undefined;
+  const open = added > 0 || skipped > 0 ? { label: "Open", onClick: () => go({ downloads: true }) } : undefined;
+  if (added > 0) toast.success(parts.join(" "), { id, description, action: open });
+  else toast.info(parts.join(" "), { id, description, action: open });
 }
 
 /**
- * Returns a function that queues files and folders for download and reports the
- * outcome in the bar above the file list. A folder is read through first, which
- * takes a moment, so that is said while it happens.
+ * Returns a function that queues files and folders for download and says how it
+ * went in a toast. A folder is read through first, which takes a moment, so a
+ * loading toast says that while it happens and turns into the result.
  */
 export function useQueueDownloads(): (items: DownloadRequest[]) => Promise<void> {
-  const { rereadDownloads, setPending } = useHub();
+  const { rereadDownloads } = useHub();
   return async function queue(items) {
     const folder = items.find((item) => item.isDir);
-    if (folder) setPending({ kind: "note", tone: "busy", text: `Reading “${folder.name}” to find its files…` });
+    const id = folder ? toast.loading(`Reading “${folder.name || "this folder"}” to find its files…`) : undefined;
     const result = await post<DownloadsAdded>("/api/downloads", "POST", { items });
     rereadDownloads();
-    setPending(noteFor(result));
+    report(result, id);
   };
 }
 

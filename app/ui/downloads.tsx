@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { ArrowDownToLine, ArrowLeft, FolderOpen, Pause, Play, X } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { ArrowDownToLine, Folder, FolderOpen, Pause, Play, X } from "lucide-react";
+import { toast } from "sonner";
+import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
+import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { DownloadJob, DownloadSettings, DownloadsSnapshot, DownloadState } from "@/lib/types";
@@ -22,8 +28,8 @@ import {
 import { formatBytes, formatCount, formatDuration, formatShare, formatSpeed, kindOf, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { linkTo } from "../client/place";
+import { Confirm } from "./confirm";
 import { KIND_ICONS, SplitName } from "./file-table";
-import { Topbar } from "./topbar";
 
 /** The download list: what is running, waiting and finished, with the settings that decide how fast it goes. */
 export function Downloads() {
@@ -31,14 +37,9 @@ export function Downloads() {
 
   return (
     <>
-      <Topbar />
-      <div className="mt-2 mb-6 min-w-0">
-        <a className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" {...linkTo({})}>
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Back to files
-        </a>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight">Downloads</h1>
-        <p className="text-sm break-all text-muted-foreground">
+      <div className="min-w-0">
+        <h1 className="text-2xl font-semibold tracking-tight">Downloads</h1>
+        <p className="mt-1 text-sm break-all text-muted-foreground">
           {downloads ? `Saved to ${downloads.settings.folder}` : "Reading the download list…"}
         </p>
       </div>
@@ -52,7 +53,7 @@ export function Downloads() {
           <QueueCard snapshot={downloads} />
         </div>
       ) : (
-        <Card role="status" aria-label="Loading downloads">
+        <Card role="status" aria-label="Loading downloads" className="shadow-xs">
           <CardContent className="grid gap-4">
             <Skeleton className="h-8 w-40" />
             <Skeleton className="h-3 w-full" />
@@ -73,26 +74,21 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-/** The last minute of speed as a filled line. Decoration: the figure above it says the same in words. */
+const SPEED_CONFIG = {
+  speed: { label: "Speed", colors: { light: ["#38b000"], dark: ["#38b000"] } },
+} satisfies ChartConfig;
+
+/** The last minute of speed, one reading a second. The figure above it says the same in words. */
 function SpeedGraph({ speeds }: { speeds: number[] }) {
-  const top = Math.max(...speeds, 1);
-  const points = speeds.map((speed, index) => `${(index / Math.max(speeds.length - 1, 1)) * 100},${100 - (speed / top) * 92}`);
+  const data = speeds.map((speed, index) => ({ at: index - speeds.length + 1, speed }));
   return (
     // h-0 with flex-1: it takes the room the card has to spare, and never makes the card taller by itself.
-    <svg className="h-0 min-h-20 w-full flex-1" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {speeds.length > 1 && (
-        <>
-          <polygon className="fill-success/15" points={`0,100 ${points.join(" ")} 100,100`} />
-          <polyline
-            className="fill-none stroke-success"
-            points={points.join(" ")}
-            strokeWidth={2}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-        </>
-      )}
-    </svg>
+    <div className="h-0 min-h-24 w-full flex-1">
+      <EvilAreaChart data={data} config={SPEED_CONFIG} animationType="none" curveType="monotone" className="h-full w-full">
+        <EvilAreaChart.Tooltip valueFormatter={formatSpeed} />
+        <EvilAreaChart.Area dataKey="speed" variant="gradient" isClickable={false} areaProps={{ isAnimationActive: false }} />
+      </EvilAreaChart>
+    </div>
   );
 }
 
@@ -103,7 +99,7 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
   const waiting = now.active - now.running;
 
   return (
-    <Card>
+    <Card className="shadow-xs">
       <CardHeader>
         <CardDescription>Download speed</CardDescription>
         <CardTitle className="text-4xl font-semibold tracking-tight tabular-nums">
@@ -149,7 +145,7 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
 
 function SettingsCard({ settings }: { settings: DownloadSettings }) {
   const { rereadDownloads } = useHub();
-  const [state, setState] = useState<{ busy: boolean; problem?: string; saved?: boolean }>({ busy: false });
+  const [state, setState] = useState<{ busy: boolean; problem?: string }>({ busy: false });
   // What the fields start from. Replaced after a save, because the server may tidy what was typed.
   const [stored, setStored] = useState(settings);
 
@@ -162,15 +158,16 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
       connections: Number(form.get("connections")),
       parallel: Number(form.get("parallel")),
     });
-    setState(result.ok ? { busy: false, saved: true } : { busy: false, problem: result.error });
+    setState(result.ok ? { busy: false } : { busy: false, problem: result.error });
     if (result.ok) {
       setStored(result.data.settings);
       rereadDownloads();
+      toast.success("Download settings saved", { description: "They apply to downloads that start from now on." });
     }
   }
 
   return (
-    <Card>
+    <Card className="shadow-xs">
       <CardHeader>
         <CardTitle>Speed and folder</CardTitle>
         <CardDescription>
@@ -183,27 +180,42 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
           <div className="grid gap-4 @md/main:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="dl-connections">Connections per file</Label>
-              <Input
-                id="dl-connections"
-                name="connections"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={100}
-                defaultValue={stored.connections}
-                required
-              />
+              <InputGroup>
+                <InputGroupInput
+                  id="dl-connections"
+                  name="connections"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={100}
+                  defaultValue={stored.connections}
+                  required
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>per file</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
               <p className="text-xs text-muted-foreground">1 to 100. Shared between TeraBox&apos;s file servers.</p>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="dl-parallel">Files at the same time</Label>
-              <Input id="dl-parallel" name="parallel" type="number" inputMode="numeric" min={1} max={5} defaultValue={stored.parallel} required />
+              <InputGroup>
+                <InputGroupInput id="dl-parallel" name="parallel" type="number" inputMode="numeric" min={1} max={5} defaultValue={stored.parallel} required />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>files</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
               <p className="text-xs text-muted-foreground">1 to 5. Each file gets its own connections.</p>
             </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor="dl-folder">Save downloads in</Label>
-            <Input id="dl-folder" name="folder" defaultValue={stored.folder} autoComplete="off" spellCheck={false} required />
+            <InputGroup>
+              <InputGroupAddon>
+                <Folder />
+              </InputGroupAddon>
+              <InputGroupInput id="dl-folder" name="folder" defaultValue={stored.folder} autoComplete="off" spellCheck={false} required />
+            </InputGroup>
             <p className="text-xs text-muted-foreground">
               A full path on this computer. A downloaded folder keeps its subfolders. Changes apply to downloads that start afterwards.
             </p>
@@ -215,11 +227,6 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
             {state.problem && (
               <p className="text-sm text-destructive" role="alert">
                 {state.problem}
-              </p>
-            )}
-            {state.saved && (
-              <p className="text-sm text-muted-foreground" role="status">
-                Saved.
               </p>
             )}
           </div>
@@ -250,7 +257,7 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
   }
 
   return (
-    <Card>
+    <Card className="shadow-xs">
       <CardHeader>
         <CardTitle id="downloads-title" className="flex items-center gap-2">
           Files
@@ -264,24 +271,20 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
             : "A paused or interrupted download keeps what it has and carries on from there."}
         </CardDescription>
         {jobs.length > 0 && (
-          <CardAction className="flex flex-wrap justify-end gap-2">
-            {active > 0 && (
-              <Button variant="outline" size="sm" onClick={() => run(actOnAllDownloads("pauseAll"))}>
+          <CardAction>
+            <ButtonGroup>
+              <Button variant="outline" size="sm" disabled={active === 0} onClick={() => run(actOnAllDownloads("pauseAll"))}>
                 <Pause />
                 Pause all
               </Button>
-            )}
-            {stopped > 0 && (
-              <Button variant="outline" size="sm" onClick={() => run(actOnAllDownloads("resumeAll"))}>
+              <Button variant="outline" size="sm" disabled={stopped === 0} onClick={() => run(actOnAllDownloads("resumeAll"))}>
                 <Play />
                 Resume all
               </Button>
-            )}
-            {finished > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => run(actOnAllDownloads("clearFinished"))}>
+              <Button variant="outline" size="sm" disabled={finished === 0} onClick={() => run(actOnAllDownloads("clearFinished"))}>
                 Clear finished
               </Button>
-            )}
+            </ButtonGroup>
           </CardAction>
         )}
       </CardHeader>
@@ -293,17 +296,22 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
           </p>
         )}
         {jobs.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 py-8 text-center">
-            <span className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground">
-              <ArrowDownToLine className="size-5" aria-hidden="true" />
-            </span>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Open a folder, then choose Download in the menu at the end of a row. Downloading a folder brings everything inside it.
-            </p>
-            <Button asChild variant="outline">
-              <a {...linkTo({})}>Browse files</a>
-            </Button>
-          </div>
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <ArrowDownToLine />
+              </EmptyMedia>
+              <EmptyTitle>No downloads yet</EmptyTitle>
+              <EmptyDescription>
+                Open a folder, then choose Download in the menu at the end of a row. Downloading a folder brings everything inside it.
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button asChild variant="outline">
+                <a {...linkTo({})}>Browse files</a>
+              </Button>
+            </EmptyContent>
+          </Empty>
         ) : (
           <ul className="divide-y" aria-labelledby="downloads-title">
             {sorted.map((job) => (
@@ -417,57 +425,61 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
         )}
       </div>
 
-      {confirming ? (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>Delete the {formatBytes(job.received)} already downloaded?</span>
-          <Button size="sm" variant="destructive" className="h-7 text-xs" onClick={() => run(removeDownload(job.id))}>
-            Delete
-          </Button>
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => setConfirming(false)}>
-            Keep
-          </Button>
-        </div>
-      ) : (
-        <div className="flex shrink-0 items-center gap-1">
-          {isActive(job) && (
-            <Button size="icon-sm" variant="ghost" onClick={() => run(actOnDownload(job.id, "pause"))} aria-label={`Pause ${job.name}`} title="Pause">
-              <Pause />
-            </Button>
-          )}
-          {(job.state === "paused" || job.state === "failed") && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => run(actOnDownload(job.id, "resume"))}
-              aria-label={`Resume ${job.name}`}
-              title={job.state === "failed" ? "Try again" : "Resume"}
-            >
-              <Play />
-            </Button>
-          )}
-          {job.state === "done" && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => run(actOnDownload(job.id, "reveal"))}
-              aria-label={`Show ${job.name} in its folder`}
-              title="Show in folder"
-            >
-              <FolderOpen />
-            </Button>
-          )}
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            // Only an unfinished download with data on disk has something to lose.
-            onClick={() => (unfinished && job.received > 0 ? setConfirming(true) : run(removeDownload(job.id)))}
-            aria-label={unfinished ? `Cancel ${job.name}` : `Remove ${job.name} from the list`}
-            title={unfinished ? "Cancel download" : "Remove from list (the file stays)"}
+      <div className="flex shrink-0 items-center gap-1">
+        {isActive(job) && (
+          <IconAction label="Pause" onClick={() => run(actOnDownload(job.id, "pause"))} name={`Pause ${job.name}`}>
+            <Pause />
+          </IconAction>
+        )}
+        {(job.state === "paused" || job.state === "failed") && (
+          <IconAction
+            label={job.state === "failed" ? "Try again" : "Resume"}
+            onClick={() => run(actOnDownload(job.id, "resume"))}
+            name={`Resume ${job.name}`}
           >
-            <X />
-          </Button>
-        </div>
-      )}
+            <Play />
+          </IconAction>
+        )}
+        {job.state === "done" && (
+          <IconAction label="Show in folder" onClick={() => run(actOnDownload(job.id, "reveal"))} name={`Show ${job.name} in its folder`}>
+            <FolderOpen />
+          </IconAction>
+        )}
+        <IconAction
+          label={unfinished ? "Cancel download" : "Remove from list (the file stays)"}
+          // Only an unfinished download with data on disk has something to lose.
+          onClick={() => (unfinished && job.received > 0 ? setConfirming(true) : run(removeDownload(job.id)))}
+          name={unfinished ? `Cancel ${job.name}` : `Remove ${job.name} from the list`}
+        >
+          <X />
+        </IconAction>
+      </div>
+      <Confirm
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Cancel “${job.name}”?`}
+        description={`The ${formatBytes(job.received)} already downloaded is deleted from this computer. Pause it instead to keep it.`}
+        action="Cancel download"
+        busyAction="Cancelling…"
+        keep="Keep downloading"
+        run={async () => {
+          await run(removeDownload(job.id));
+        }}
+      />
     </li>
+  );
+}
+
+/** A small icon button with its name in a tooltip. */
+function IconAction({ label, name, onClick, children }: { label: string; name: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button size="icon-sm" variant="ghost" onClick={onClick} aria-label={name}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

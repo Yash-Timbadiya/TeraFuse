@@ -102,3 +102,14 @@ export function initials(label: string): string {
   const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? "?").slice(0, 2);
   return letters.toUpperCase();
 }
+
+/** File-type colours, the same as `[data-kind]` in app/globals.css: [light theme, dark theme]. */
+export const KIND_COLORS: Record<Kind, [string, string]> = {
+  folder: ["#072ac8", "#6cabfd"],
+  video: ["#0077b6", "#3bbaff"],
+  image: ["#00b4d8", "#4ee1ff"],
+  audio: ["#48cae4", "#92dfef"],
+  archive: ["#38b000", "#70e000"],
+  document: ["#9ef01a", "#c5f675"],
+  file: ["#a1a1aa", "#52525b"],
+};

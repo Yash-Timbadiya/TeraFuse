@@ -11,6 +11,9 @@ export type Place = {
   downloads: boolean;
 };
 
+/** The dashboard's address. The landing page lives at "/". */
+export const DASHBOARD = "/dashboard";
+
 export function hrefFor(place: Partial<Place>): string {
   const params = new URLSearchParams();
   if (place.connect) {
@@ -23,7 +26,7 @@ export function hrefFor(place: Partial<Place>): string {
     else if (place.dir && place.dir !== "/") params.set("dir", place.dir);
   }
   const query = params.toString();
-  return query ? `/?${query}` : "/";
+  return query ? `${DASHBOARD}?${query}` : DASHBOARD;
 }
 
 export function go(place: Partial<Place>): void {

@@ -7,14 +7,11 @@ import type { DownloadsSnapshot, PublicAccount } from "@/lib/types";
 export type Subject = { accountId: string; path: string; name: string; isDir: boolean };
 
 /**
- * What the bar above the file list shows: a change waiting for input, or a
- * short message. Move and copy stay pending while the user walks to the
- * destination folder, which is why this lives above the file list.
+ * A change waiting for input in the bar above the file list. Move and copy stay
+ * pending while the user walks to the destination folder, which is why this
+ * lives above the file list. Results are told in toasts; deleting asks in a dialog.
  */
-export type Pending =
-  | { kind: "mkdir" }
-  | { kind: "rename" | "delete" | "move" | "copy"; subject: Subject }
-  | { kind: "note"; tone: "busy" | "done" | "error"; text: string; toDownloads?: boolean };
+export type Pending = { kind: "mkdir" } | { kind: "rename" | "move" | "copy"; subject: Subject };
 
 export type HubValue = {
   accounts: PublicAccount[];

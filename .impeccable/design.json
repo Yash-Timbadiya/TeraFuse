@@ -1,0 +1,646 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T14:12:15.515Z",
+  "title": "Design System: TeraFuse",
+  "extensions": {
+    "colorMeta": {
+      "french-blue": {
+        "role": "primary",
+        "displayName": "French Blue",
+        "tonalRamp": [
+          "#03045e",
+          "#0508ae",
+          "#072ac8",
+          "#2381fc",
+          "#6cabfd",
+          "#a3cbfe",
+          "#cfe3fe",
+          "#eef5ff"
+        ]
+      },
+      "french-blue-bright": {
+        "role": "primary",
+        "displayName": "French Blue Bright",
+        "tonalRamp": [
+          "#03045e",
+          "#0508ae",
+          "#072ac8",
+          "#2381fc",
+          "#6cabfd",
+          "#a3cbfe",
+          "#cfe3fe",
+          "#eef5ff"
+        ]
+      },
+      "link-blue-night": {
+        "role": "primary",
+        "displayName": "Night Link Blue",
+        "tonalRamp": [
+          "#03045e",
+          "#0508ae",
+          "#072ac8",
+          "#2381fc",
+          "#6cabfd",
+          "#a3cbfe",
+          "#cfe3fe",
+          "#eef5ff"
+        ]
+      },
+      "bright-fern": {
+        "role": "secondary",
+        "displayName": "Bright Fern",
+        "tonalRamp": [
+          "#004b23",
+          "#007200",
+          "#008000",
+          "#38b000",
+          "#70e000",
+          "#9ef01a",
+          "#ccff33",
+          "#efffd1"
+        ]
+      },
+      "fuse-orange": {
+        "role": "tertiary",
+        "displayName": "Fuse Orange",
+        "tonalRamp": [
+          "#4a1f00",
+          "#7a3300",
+          "#b84d00",
+          "#fa6900",
+          "#ff8a33",
+          "#ffab6b",
+          "#ffcfa8",
+          "#fff0e3"
+        ]
+      },
+      "signal-red": {
+        "role": "error",
+        "displayName": "Signal Red",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "signal-red-night": {
+        "role": "error",
+        "displayName": "Signal Red (night)",
+        "tonalRamp": [
+          "#7f1d1d",
+          "#991b1b",
+          "#b91c1c",
+          "#dc2626",
+          "#ef4444",
+          "#f87171",
+          "#fecaca",
+          "#fef2f2"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "White",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "canvas-grey": {
+        "role": "neutral",
+        "displayName": "Canvas Grey",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "frame-hover": {
+        "role": "neutral",
+        "displayName": "Frame Hover",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "chart-free": {
+        "role": "neutral",
+        "displayName": "Chart Free",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "black": {
+        "role": "neutral",
+        "displayName": "Black",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "night-card": {
+        "role": "neutral",
+        "displayName": "Night Card",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "Night Raised",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "night-hairline": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "night-free": {
+        "role": "neutral",
+        "displayName": "Night Free",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "night-muted-ink": {
+        "role": "neutral",
+        "displayName": "Night Muted Ink",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "tonalRamp": [
+          "#09090b",
+          "#18181b",
+          "#3f3f46",
+          "#71717a",
+          "#a1a1aa",
+          "#d4d4d8",
+          "#e4e4e7",
+          "#f4f4f5"
+        ]
+      },
+      "kind-video": {
+        "role": "categorical",
+        "displayName": "Video",
+        "tonalRamp": [
+          "#03045e",
+          "#023e8a",
+          "#0077b6",
+          "#0096c7",
+          "#00b4d8",
+          "#48cae4",
+          "#90e0ef",
+          "#caf0f8"
+        ]
+      },
+      "kind-image": {
+        "role": "categorical",
+        "displayName": "Image",
+        "tonalRamp": [
+          "#03045e",
+          "#023e8a",
+          "#0077b6",
+          "#0096c7",
+          "#00b4d8",
+          "#48cae4",
+          "#90e0ef",
+          "#caf0f8"
+        ]
+      },
+      "kind-audio": {
+        "role": "categorical",
+        "displayName": "Audio",
+        "tonalRamp": [
+          "#03045e",
+          "#023e8a",
+          "#0077b6",
+          "#0096c7",
+          "#00b4d8",
+          "#48cae4",
+          "#90e0ef",
+          "#caf0f8"
+        ]
+      },
+      "kind-document": {
+        "role": "categorical",
+        "displayName": "Document",
+        "tonalRamp": [
+          "#004b23",
+          "#007200",
+          "#008000",
+          "#38b000",
+          "#70e000",
+          "#9ef01a",
+          "#ccff33",
+          "#efffd1"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The home page's single H1; 3.5rem at desktop, 3rem at sm, 2.25rem on phones."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home page section headings and the closing call; 1.875rem on phones."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dashboard page heading: folder name, Downloads, Connect account."
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Any big number: summary cards (1.875rem), Downloads speed (2.25rem), home demo card (1.25rem)."
+      },
+      "body-lead": {
+        "displayName": "Body Lead",
+        "purpose": "Muted paragraph under a heading, about 36rem wide at most."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text and fact descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, nav links, sidebar items, table cells; card descriptions at 400 and muted."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Stat labels, chart notes, figcaptions, lane numbers; badges at 500."
+      }
+    },
+    "shadows": [
+      {
+        "name": "whisper",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Every card, the home demo card, outline buttons and inputs."
+      },
+      {
+        "name": "inset-panel",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "The dashboard's white inset panel on the grey frame (768px and up)."
+      },
+      {
+        "name": "float",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Popovers and menus."
+      },
+      {
+        "name": "overlay",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Sub-menus and alert dialogs."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Everything that enters or responds to a press (--ease-out in app/globals.css)."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.97) over 150ms ease-out",
+        "purpose": "Every button on :active."
+      },
+      {
+        "name": "progress-linear",
+        "value": "linear",
+        "purpose": "Progress fills, lanes and meters; one completion beat, no easing flourish."
+      },
+      {
+        "name": "lanes-playback",
+        "value": "5x real time, 1800ms hold on completion, then restart",
+        "purpose": "Home page Download Lanes replay of the measured 71 s test; starts at 55% so first paint is mid-run."
+      },
+      {
+        "name": "tooltip-delay",
+        "value": "400ms first hover, then instant for neighbours",
+        "purpose": "All tooltips outside the sidebar."
+      },
+      {
+        "name": "copy-confirm",
+        "value": "1600ms",
+        "purpose": "Copy Command shows a check, then reverts."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation and transition durations 0.01ms; lanes hold a still mid-download frame",
+        "purpose": "prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "container",
+        "value": "1280px"
+      },
+      {
+        "name": "sidebar-width",
+        "value": "288px"
+      },
+      {
+        "name": "header-height",
+        "value": "48px"
+      }
+    ],
+    "patterns": [
+      {
+        "name": "hatch",
+        "value": "repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 7px)",
+        "purpose": "Over a Bright Fern fill while progress is still moving; removed on completion."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one blue control on a view: Open dashboard, Connect, Try again.",
+      "html": "<button class=\"ds-btn-primary\">Open dashboard <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg></button>",
+      "css": ".ds-btn-primary { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px 0 24px; border: none; border-radius: 10px; background: var(--primary, #072ac8); color: var(--primary-foreground, #fff); font-size: 14px; font-weight: 500; cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms; transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-primary:hover { background: color-mix(in oklab, var(--primary, #072ac8) 90%, transparent); } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action beside the primary: View on GitHub, How to install.",
+      "html": "<button class=\"ds-btn-outline\">View on GitHub</button>",
+      "css": ".ds-btn-outline { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 24px; border: 1px solid var(--border, #e4e4e7); border-radius: 10px; background: var(--background, #fff); color: var(--foreground, #0a0a0a); font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms; transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-outline:hover { background: var(--accent, #f4f4f5); } .ds-btn-outline:active { transform: scale(0.97); } .ds-btn-outline:focus-visible { border-color: var(--ring, #2381fc); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); }"
+    },
+    {
+      "name": "Ghost Icon Button",
+      "kind": "button",
+      "refersTo": "button-ghost-icon",
+      "description": "Header icon controls: theme toggle, GitHub, copy.",
+      "html": "<button class=\"ds-btn-ghost\" aria-label=\"Switch theme\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41\"/></svg></button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: none; border-radius: 10px; background: transparent; color: var(--foreground, #0a0a0a); cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms; transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); } .ds-btn-ghost:hover { background: var(--accent, #f4f4f5); } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Badge",
+      "kind": "chip",
+      "refersTo": "badge-outline",
+      "description": "Status and identity: a pill with an optional 6px data dot.",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>2 active</span>",
+      "css": ".ds-badge { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--border, #e4e4e7); border-radius: 9999px; color: var(--foreground, #0a0a0a); font-size: 12px; font-weight: 500; white-space: nowrap; } .ds-badge-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--success, #38b000); }"
+    },
+    {
+      "name": "Summary Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "dashboard-01 summary card: label, one tabular figure, badge, lead and note.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-head\"><div><div class=\"ds-card-label\">Free space</div><div class=\"ds-card-figure\">1.42 TB</div></div><span class=\"ds-card-badge\">4 accounts</span></div><div class=\"ds-card-lead\">582 GB used of 2.00 TB</div><div class=\"ds-card-note\">Every account added together.</div></div>",
+      "css": ".ds-card { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: flex; flex-direction: column; gap: 4px; width: 300px; padding: 24px; border: 1px solid var(--border, #e4e4e7); border-radius: 16px; background: var(--card, #fff); color: var(--card-foreground, #0a0a0a); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); } .ds-card-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; } .ds-card-label { font-size: 14px; color: var(--muted-foreground, #71717a); } .ds-card-figure { margin-top: 8px; font-size: 30px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.2; } .ds-card-badge { padding: 2px 8px; border: 1px solid var(--border, #e4e4e7); border-radius: 9999px; font-size: 12px; font-weight: 500; } .ds-card-lead { font-size: 14px; font-weight: 500; } .ds-card-note { font-size: 14px; color: var(--muted-foreground, #71717a); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline field with the blue focus ring; used for the ndus cookie, folder names and settings.",
+      "html": "<input class=\"ds-input\" placeholder=\"Paste the ndus cookie\" />",
+      "css": ".ds-input { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; width: 280px; height: 36px; padding: 4px 12px; border: 1px solid var(--input, #e4e4e7); border-radius: 10px; background: transparent; color: var(--foreground, #0a0a0a); font-size: 14px; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); transition: color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--muted-foreground, #71717a); } .ds-input:focus-visible { border-color: var(--ring, #2381fc); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); }"
+    },
+    {
+      "name": "Sidebar Navigation",
+      "kind": "nav",
+      "refersTo": "sidebar-item",
+      "description": "Inset sidebar on the grey frame; active and hover fill Frame Hover; accounts carry a swatch and a quota meter.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item is-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/></svg>All accounts</a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 17V3\"/><path d=\"m6 11 6 6 6-6\"/><path d=\"M19 21H5\"/></svg>Downloads</a><div class=\"ds-nav-acct\"><span class=\"ds-nav-swatch\"></span><div class=\"ds-nav-acct-body\"><span>Movies 1</span><span class=\"ds-nav-meter\"><span style=\"width: 64%\"></span></span></div></div></nav>",
+      "css": ".ds-nav { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; display: flex; flex-direction: column; gap: 2px; width: 240px; padding: 8px; background: var(--sidebar, #f4f4f5); color: var(--sidebar-foreground, #3f3f46); } .ds-nav-item { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px; border-radius: 10px; font-size: 14px; color: inherit; text-decoration: none; transition: background-color 150ms; } .ds-nav-item:hover { background: var(--sidebar-accent, #e7e7ea); color: var(--sidebar-accent-foreground, #0a0a0a); } .ds-nav-item.is-active { background: var(--sidebar-accent, #e7e7ea); color: var(--sidebar-accent-foreground, #0a0a0a); font-weight: 500; } .ds-nav-item:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); } .ds-nav-acct { display: flex; gap: 8px; padding: 8px; font-size: 14px; } .ds-nav-swatch { width: 10px; height: 10px; margin-top: 5px; border-radius: 3px; background: #072ac8; flex-shrink: 0; } .ds-nav-acct-body { display: flex; flex: 1; flex-direction: column; gap: 6px; } .ds-nav-meter { display: block; height: 4px; overflow: hidden; border-radius: 9999px; background: var(--sidebar-border, #e4e4e7); } .ds-nav-meter span { display: block; height: 100%; border-radius: 9999px; background: #072ac8; }"
+    },
+    {
+      "name": "Download Lanes",
+      "kind": "custom",
+      "refersTo": "lane-track",
+      "description": "Signature: sixteen hatched green lanes filling at uneven rates, with live figures; the home page's first view.",
+      "html": "<figure class=\"ds-lanes\"><div class=\"ds-lanes-head\"><span class=\"ds-lanes-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M7 3v18M3 7.5h4M3 12h18M3 16.5h4M17 3v18M17 7.5h4M17 16.5h4\"/></svg></span><div class=\"ds-lanes-file\"><p class=\"ds-lanes-name\">showreel-2026-master.mkv</p><p class=\"ds-lanes-meta\">647 MB · 16 connections</p></div><span class=\"ds-lanes-badge\">Demo, 5× speed</span></div><ol class=\"ds-lanes-grid\"><li><span class=\"ds-lane-n\">1</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 8% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">2</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 29% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">3</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 16% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">4</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 37% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">5</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 12% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">6</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 24% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">7</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill\" style=\"clip-path: inset(0 0% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">8</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 31% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">9</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 26% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">10</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 14% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">11</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 21% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">12</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 5% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">13</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 34% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">14</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 18% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">15</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 10% 0 0 round 9999px)\"></span></span></li><li><span class=\"ds-lane-n\">16</span><span class=\"ds-lane-track\"><span class=\"ds-lane-fill ds-hatch\" style=\"clip-path: inset(0 40% 0 0 round 9999px)\"></span></span></li></ol><dl class=\"ds-lanes-stats\"><div><dt>Speed</dt><dd>9.11 MB/s</dd></div><div><dt>Received</dt><dd>356 MB</dd></div><div><dt>Time left</dt><dd>32 s</dd></div></dl></figure>",
+      "css": ".ds-lanes { font-family: var(--font-body, 'Plus Jakarta Sans'), system-ui, sans-serif; font-feature-settings: 'tnum' 1; width: 520px; margin: 0; padding: 24px; border: 1px solid var(--border, #e4e4e7); border-radius: 16px; background: var(--card, #fff); color: var(--card-foreground, #0a0a0a); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); } .ds-lanes-head { display: flex; align-items: flex-start; gap: 12px; } .ds-lanes-tile { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: var(--muted, #f4f4f5); color: #0077b6; } .ds-lanes-file { flex: 1; min-width: 0; } .ds-lanes-name { margin: 0; font-weight: 600; } .ds-lanes-meta { margin: 0; font-size: 14px; color: var(--muted-foreground, #71717a); } .ds-lanes-badge { padding: 2px 8px; border: 1px solid var(--border, #e4e4e7); border-radius: 9999px; font-size: 12px; font-weight: 500; color: var(--muted-foreground, #71717a); white-space: nowrap; } .ds-lanes-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; row-gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; } .ds-lanes-grid li { display: flex; align-items: center; gap: 10px; } .ds-lane-n { width: 20px; flex-shrink: 0; text-align: right; font-size: 11px; color: var(--muted-foreground, #71717a); } .ds-lane-track { display: block; flex: 1; height: 8px; overflow: hidden; border-radius: 9999px; background: var(--muted, #f4f4f5); } .ds-lane-fill { display: block; height: 100%; border-radius: 9999px; background-color: var(--success, #38b000); transition: clip-path 100ms linear; } .ds-hatch { background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 7px); } .ds-lanes-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border, #e4e4e7); } .ds-lanes-stats dt { font-size: 12px; color: var(--muted-foreground, #71717a); } .ds-lanes-stats dd { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.025em; }"
+    },
+    {
+      "name": "Copy Command",
+      "kind": "custom",
+      "refersTo": "copy-command",
+      "description": "A shell command with a ghost copy button; confirms in place, no toast.",
+      "html": "<div class=\"ds-cmd\"><code><span class=\"ds-cmd-prompt\">$ </span>pnpm install</code><button class=\"ds-cmd-btn\" aria-label=\"Copy pnpm install\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></div>",
+      "css": ".ds-cmd { display: flex; align-items: center; gap: 8px; width: 360px; padding: 6px 6px 6px 16px; border: 1px solid var(--border, #e4e4e7); border-radius: 12px; background: var(--background, #fff); } .ds-cmd code { flex: 1; min-width: 0; overflow-x: auto; white-space: pre; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; color: var(--foreground, #0a0a0a); } .ds-cmd-prompt { color: var(--muted-foreground, #71717a); user-select: none; } .ds-cmd-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: none; border-radius: 10px; background: transparent; color: var(--muted-foreground, #71717a); cursor: pointer; transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms, transform 150ms; transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1); } .ds-cmd-btn:hover { background: var(--accent, #f4f4f5); color: var(--foreground, #0a0a0a); } .ds-cmd-btn:active { transform: scale(0.97); } .ds-cmd-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring, #2381fc) 50%, transparent); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Instrument Panel",
+    "overview": "TeraFuse looks like a well-kept piece of equipment: neutral housing, one blue control colour, one green gauge colour, and numbers that hold still while they change. Surfaces are white on a light grey frame, or near-black on black in dark mode, and they carry no tint of their own. Colour is spent only where something can be pressed (blue) or something is being measured (green). The orange logo mark is the single brand note and appears nowhere else.\n\nDensity follows the shadcn `dashboard-01` shape: an inset sidebar framed in grey, a 48px sticky header, a page heading with its actions, summary cards, two charts and a file table. The home page uses the same parts at a larger scale. Its first view shows a working download card at app scale, so the marketing page and the product are drawn from the same material. Shipping imagery is real app screenshots taken with demo data, framed with a 1px inner outline and the card radius.\n\nMotion is functional and small. Things that enter or respond to a press use one strong ease-out. Progress moves linearly. Buttons press to 0.97 scale. Hover adds no extra animation.",
+    "keyCharacteristics": [
+      "Neutral surfaces in both themes; blue for actions, green for data, red for loss, orange for the logo only.",
+      "One typeface, Plus Jakarta Sans, with tabular numerals on by default.",
+      "Big figures in semibold with tight tracking.",
+      "Progress drawn as full pills with diagonal hatch stripes while in progress.",
+      "Whisper-level shadows on cards; real elevation only on overlays.",
+      "Light and dark themes are equal citizens, switched by a `.dark` class on `<html>`."
+    ],
+    "rules": [
+      {
+        "name": "The Three Jobs Rule",
+        "body": "Before giving an element colour, ask what it is: an action (blue), a measurement (green), or neither (neutral grey). If it is neither, it stays grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Orange Rule",
+        "body": "Fuse Orange belongs to the logo mark alone, in both themes. No orange buttons, highlights, badges or illustrations.",
+        "section": "colors"
+      },
+      {
+        "name": "The Bare Surface Rule",
+        "body": "No background carries a blue or green tint: not the canvas, not cards, not section bands. Depth and grouping come from white-on-grey (or near-black-on-black) and hairlines.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Means Loss Rule",
+        "body": "Signal Red (signal-red, signal-red-night in dark) appears only for errors, expired sessions and destructive confirmations.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Plus Jakarta Sans everywhere. Contrast comes from weight (400, 500, 600, 700) and size, never from a second display face.",
+        "section": "typography"
+      },
+      {
+        "name": "The Still Numbers Rule",
+        "body": "Every figure is tabular. A live number that changes width on each tick is a bug.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whisper Rule",
+        "body": "A card on the page never gets more than the whisper shadow. If something needs to look higher, it is an overlay, and it is a menu, popover, drawer or confirmation.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Meter Rule",
+        "body": "Progress is a pill-shaped track in the muted fill with a pill-shaped green fill. While in progress the fill carries the hatch: `repeating-linear-gradient(135deg, rgb(255 255 255 / 0.32) 0 2px, transparent 2px 7px)`. When complete the stripes drop and the fill goes solid. Reveal the fill with a clip, not a scale, so the stripes keep their angle and the rounded ends keep their shape.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do sort colour by job: French Blue for actions, Bright Fern for data and progress, neutral grey for everything else.",
+      "Do put the hatch stripes on any progress fill that is still moving, and remove them when it finishes.",
+      "Do keep every number tabular and every big figure at 600 weight with tight tracking.",
+      "Do use the whisper shadow on cards and the 16px card radius for cards and screenshot frames.",
+      "Do build an inverse band by scoping the `dark` class onto it, so it uses the dark tokens.",
+      "Do show the product with real screenshots taken with demo data, in both themes.",
+      "Do keep motion to transform and opacity with `cubic-bezier(0.23, 1, 0.32, 1)`, linear for progress, and honour reduced motion with a still frame.",
+      "Do confirm only destructive actions in a dialog, and report results as bottom-right toasts."
+    ],
+    "donts": [
+      "Don't use Fuse Orange anywhere but the logo mark.",
+      "Don't tint a background, card or section band blue or green, including gradients.",
+      "Don't add a second typeface or turn off tabular numerals.",
+      "Don't add new hues for categories; draw identity colours from the blue and green scales.",
+      "Don't use red for anything but errors, expired sessions and destructive confirmation.",
+      "Don't reveal a striped or rounded fill by scaling it; clip it.",
+      "Don't add hover animations beyond a colour change, or an open animation on the command menu."
+    ]
+  }
+}

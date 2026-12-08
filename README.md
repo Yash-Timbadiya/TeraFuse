@@ -18,7 +18,7 @@ It runs on your own computer, and your sessions never leave it except to reach T
 ![React 19](https://img.shields.io/badge/React-19-072ac8.svg)
 ![Runs locally](https://img.shields.io/badge/runs-on%20localhost%20only-38b000.svg)
 
-![All accounts shown as one drive](docs/screenshots/overview-light.png)
+![All accounts shown as one drive](public/screenshots/overview-light.png)
 
 </div>
 
@@ -62,14 +62,19 @@ author's test a 647 MB file went from **55 KB/s (over three hours) to 9 MB/s (71
 - Free space per account in the sidebar, plus combined free space, how full each account is, and
   what the open folder holds by file type.
 - Search file and folder names in one account or in all of them at once.
+- **Ctrl K** (**⌘ K** on a Mac) opens a command menu: search file names, jump to an account or
+  page, start a new folder, refresh, switch theme or export.
 
 **A file list that keeps up**
 
-- Sort any column, filter by name, type and account, hide columns, and page through large folders.
+- Sort any column, filter by name, type, account and date modified, hide columns, and page through
+  large folders.
   Sort and filters live in the URL, so back, forward and reload all work.
 - **Measure** adds up everything inside a folder (TeraBox lists folders without a size).
 - **New folder**, **Rename**, **Move to…**, **Copy to…** and **Delete** from the menu at the end of
-  a row. Delete sends the item to the account's TeraBox recycle bin.
+  a row. Delete asks first, then sends the item to the account's TeraBox recycle bin.
+- Open a file's name to see its details in a side panel: size, account, date, full path, and every
+  action for it.
 
 **Fast, resumable downloads**
 
@@ -100,13 +105,13 @@ All screenshots use demo data.
 | | |
 | --- | --- |
 | **All accounts, dark theme** | **Downloads** |
-| ![All accounts in the dark theme](docs/screenshots/overview-dark.png) | ![Downloads page with live speed](docs/screenshots/downloads-dark.png) |
+| ![All accounts in the dark theme](public/screenshots/overview-dark.png) | ![Downloads page with live speed](public/screenshots/downloads-dark.png) |
 | **A folder merged from two accounts, with a row's menu open** | **Downloads, light theme** |
-| ![Folder view with the row menu open](docs/screenshots/folder-actions.png) | ![Downloads page in the light theme](docs/screenshots/downloads-light.png) |
-
-**Connecting an account**
-
-![The page for connecting an account](docs/screenshots/connect.png)
+| ![Folder view with the row menu open](public/screenshots/folder-actions.png) | ![Downloads page in the light theme](public/screenshots/downloads-light.png) |
+| **A file's details** | **The command menu (Ctrl K)** |
+| ![Side panel with one file's details and actions](public/screenshots/file-details.png) | ![Command menu searching for a file name](public/screenshots/command-menu.png) |
+| **The home page** | **Connecting an account** |
+| ![TeraFuse home page with the parallel download demo](public/screenshots/home-light.png) | ![The page for connecting an account](public/screenshots/connect.png) |
 
 ## Quick start
 
@@ -119,7 +124,8 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:3000> and connect your first account.
+Open <http://localhost:3000/dashboard> and connect your first account. The address without
+`/dashboard` is the home page, which explains what TeraFuse does.
 
 To run the optimised build instead:
 
@@ -151,7 +157,7 @@ again with a fresh `ndus` value and TeraFuse updates the existing entry.
 ## Downloads
 
 Choose **Download** in a row's menu, or **Download folder** above the list. The **Downloads** page
-(in the sidebar, or the arrow in the top bar) shows speed, progress and time left, and lets you
+(in the sidebar, or the speed button in the header) shows speed, progress and time left, and lets you
 pause, resume and cancel.
 
 - Downloads run in the app's server, so they continue while the page is closed.
@@ -272,7 +278,8 @@ not in the environment.
 | --- | --- |
 | Framework | [Next.js 16](https://nextjs.org/) (App Router, React Compiler) and [React 19](https://react.dev/) |
 | Language | TypeScript |
-| Interface | [Tailwind CSS 4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [lucide](https://lucide.dev/) icons |
+| Interface | [Tailwind CSS 4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [lucide](https://lucide.dev/) icons, [Sonner](https://sonner.emilkowal.ski/) toasts |
+| Charts | [EvilCharts](https://evilcharts.com/) on [Recharts](https://recharts.org/) |
 | File table | [tablecn](https://www.tablecn.com/) data table on [TanStack Table](https://tanstack.com/table), with URL state by [nuqs](https://nuqs.dev/) |
 | Storage | Two JSON files on disk. No database. |
 
@@ -289,9 +296,11 @@ holds the session cookies, talks to TeraBox, and runs the downloads.
 | `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
 | `app/api/` | Routes the page calls: accounts, quota, files, export, downloads, manage |
-| `app/hub.tsx`, `app/ui/` | The interface: file table, Downloads page, and the bar for file changes |
+| `app/page.tsx`, `app/_landing/` | The home page at `/`, with the parallel download demo |
+| `app/dashboard/`, `app/hub.tsx` | The dashboard at `/dashboard`: sidebar, header and the page for each place |
+| `app/ui/` | The dashboard's parts: file table and details panel, summary cards and charts, Downloads page, command menu, confirmations, and the bar for file changes |
 | `app/ui/logo.tsx`, `app/icon.svg`, `docs/logo*.svg` | The logo: in the sidebar, as the tab icon, and as a lockup with the name |
-| `components/`, `hooks/`, `lib/data-table-*` | tablecn data table and shadcn/ui parts |
+| `components/`, `hooks/`, `lib/data-table-*` | tablecn data table, shadcn/ui parts, EvilCharts charts, and the theme hook |
 | `.impeccable.md` | Design notes |
 
 ### Development

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
 export function exportUrl(scope: string, dir: string): string {
   return `/api/export?${new URLSearchParams({ account: scope, dir })}`;
@@ -11,10 +12,11 @@ export function exportUrl(scope: string, dir: string): string {
  * a .json file: folder names with total sizes, file names with sizes.
  */
 export function useExport(scope: string, dir: string) {
-  const [state, setState] = useState<{ busy: boolean; error?: string }>({ busy: false });
+  const [busy, setBusy] = useState(false);
 
   async function save() {
-    setState({ busy: true });
+    setBusy(true);
+    const id = toast.loading("Reading every folder below this one…");
     try {
       const response = await fetch(`${exportUrl(scope, dir)}&download=1`, { cache: "no-store" });
       if (!response.ok) {
@@ -25,11 +27,13 @@ export function useExport(scope: string, dir: string) {
       const href = URL.createObjectURL(await response.blob());
       Object.assign(document.createElement("a"), { href, download: name }).click();
       URL.revokeObjectURL(href);
-      setState({ busy: false });
+      toast.success(`Saved ${name}`, { id, description: "Check your browser's downloads." });
     } catch (error) {
-      setState({ busy: false, error: error instanceof Error ? error.message : "Export failed." });
+      toast.error(error instanceof Error ? error.message : "Export failed.", { id });
+    } finally {
+      setBusy(false);
     }
   }
 
-  return { ...state, save, viewUrl: exportUrl(scope, dir) };
+  return { busy, save, viewUrl: exportUrl(scope, dir) };
 }

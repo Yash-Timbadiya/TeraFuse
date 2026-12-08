@@ -1,34 +1,37 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { CircleAlert, CircleCheck, Copy, FolderInput, FolderPlus, LoaderCircle, Pencil, Trash2, X } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Copy, FolderInput, FolderPlus, Pencil } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { FileChange } from "@/lib/types";
 import { send } from "../client/data";
-import { useHub, type Pending, type Subject } from "../client/hub-context";
-import { linkTo, parentOf, type Place } from "../client/place";
+import { useHub, type Subject } from "../client/hub-context";
+import { parentOf, type Place } from "../client/place";
 
 /**
- * One bar above the file list for every change to files: it asks for the new
- * name, the confirmation or the destination, and reports how it went. It stays
- * in view while the list scrolls, and while the user walks to another folder to
- * drop a moved or copied item there.
+ * One bar above the file list for changes that need input: the new name, or the
+ * folder to drop a moved or copied item in. It stays in view while the list
+ * scrolls, and while the user walks to another folder. Results are told in toasts.
  */
 export function ActionBar({ place }: { place: Place }) {
   const { pending } = useHub();
   if (!pending) return null;
   return (
-    <div className="sticky top-2 z-20 mb-4 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm" data-action-bar>
-      {pending.kind === "note" ? (
-        <Note note={pending} />
-      ) : pending.kind === "mkdir" ? (
+    <div className="sticky top-14 z-20 rounded-xl border bg-card px-4 py-3 text-sm shadow-md" data-action-bar>
+      {pending.kind === "mkdir" ? (
         <NewFolder key={`${place.scope}:${place.dir}`} place={place} />
       ) : pending.kind === "rename" ? (
         <Rename key={pending.subject.path} subject={pending.subject} />
-      ) : pending.kind === "delete" ? (
-        <Delete key={pending.subject.path} subject={pending.subject} />
       ) : (
         <Carry key={`${pending.kind}:${pending.subject.path}`} kind={pending.kind} subject={pending.subject} place={place} />
       )}
@@ -36,13 +39,13 @@ export function ActionBar({ place }: { place: Place }) {
   );
 }
 
-/** Sends one change, then refreshes the listing and says what happened. */
-function useChange() {
+/** Sends one change; on success closes the bar, refreshes the listing and says so in a toast. */
+export function useChange() {
   const { refresh, setPending } = useHub();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
 
-  async function apply(change: FileChange, done: string) {
+  async function apply(change: FileChange, done: string): Promise<boolean> {
     setBusy(true);
     setProblem("");
     const result = await send("/api/manage", {
@@ -53,10 +56,12 @@ function useChange() {
     setBusy(false);
     if (!result.ok) {
       setProblem(result.error);
-      return;
+      return false;
     }
-    setPending({ kind: "note", tone: "done", text: done });
+    setPending(null);
+    toast.success(done);
     refresh();
+    return true;
   }
 
   return { busy, problem, apply };
@@ -107,58 +112,21 @@ function Cancel({ label = "Cancel", first = false }: { label?: string; first?: b
   );
 }
 
-function Note({ note }: { note: Extract<Pending, { kind: "note" }> }) {
-  const { setPending } = useHub();
-
-  // Good news does not need dismissing; anything else stays until it is read.
-  useEffect(() => {
-    if (note.tone !== "done") return;
-    const timer = setTimeout(() => setPending(null), 6000);
-    return () => clearTimeout(timer);
-  }, [note, setPending]);
-
-  const icon =
-    note.tone === "busy" ? (
-      <LoaderCircle className="animate-spin" />
-    ) : note.tone === "done" ? (
-      <CircleCheck className="text-success" />
-    ) : (
-      <CircleAlert className="text-destructive" />
-    );
-  return (
-    <Layout
-      icon={icon}
-      actions={
-        note.tone !== "busy" && (
-          <Button size="icon-sm" variant="ghost" onClick={() => setPending(null)} aria-label="Dismiss">
-            <X />
-          </Button>
-        )
-      }
-    >
-      <p role={note.tone === "error" ? "alert" : "status"}>
-        {note.text}{" "}
-        {note.toDownloads && (
-          <a className="font-medium text-link underline underline-offset-4" {...linkTo({ downloads: true })}>
-            Open Downloads
-          </a>
-        )}
-      </p>
-    </Layout>
-  );
-}
+type AccountChoice = { value: string; label: string };
 
 function NewFolder({ place }: { place: Place }) {
   const { accounts } = useHub();
   const { busy, problem, apply } = useChange();
-  const choices = place.scope === "all" ? accounts : accounts.filter((account) => account.id === place.scope);
-  const [accountId, setAccountId] = useState(choices[0]?.id ?? "");
+  const choices: AccountChoice[] = (place.scope === "all" ? accounts : accounts.filter((account) => account.id === place.scope)).map(
+    (account) => ({ value: account.id, label: account.label }),
+  );
+  const [owner, setOwner] = useState<AccountChoice | null>(choices[0] ?? null);
   const where = place.dir === "/" ? "the top level" : (place.dir.split("/").at(-1) ?? "");
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const name = String(new FormData(event.currentTarget).get("name") ?? "").trim();
-    if (name) void apply({ op: "mkdir", accountId, dir: place.dir, name }, `Folder “${name}” created.`);
+    if (name && owner) void apply({ op: "mkdir", accountId: owner.value, dir: place.dir, name }, `Folder “${name}” created.`);
   }
 
   if (place.q) {
@@ -176,7 +144,7 @@ function NewFolder({ place }: { place: Place }) {
         problem={problem}
         actions={
           <>
-            <Button type="submit" size="sm" disabled={busy || !accountId}>
+            <Button type="submit" size="sm" disabled={busy || !owner}>
               {busy ? "Creating…" : "Create"}
             </Button>
             <Cancel />
@@ -197,18 +165,24 @@ function NewFolder({ place }: { place: Place }) {
           maxLength={255}
         />
         {choices.length > 1 && (
-          <Select value={accountId} onValueChange={setAccountId}>
-            <SelectTrigger size="sm" className="max-w-48" aria-label="Account to create it in">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {choices.map((account) => (
-                <SelectItem key={account.id} value={account.id}>
-                  {account.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Combobox
+            items={choices}
+            value={owner}
+            onValueChange={(next: AccountChoice | null) => setOwner(next ?? owner)}
+            isItemEqualToValue={(item: AccountChoice, value: AccountChoice) => item.value === value.value}
+          >
+            <ComboboxInput placeholder="Account" aria-label="Account to create it in" className="h-8 w-48" />
+            <ComboboxContent>
+              <ComboboxEmpty>No account by that name.</ComboboxEmpty>
+              <ComboboxList>
+                {(choice: AccountChoice) => (
+                  <ComboboxItem key={choice.value} value={choice}>
+                    {choice.label}
+                  </ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxContent>
+          </Combobox>
         )}
       </Layout>
     </form>
@@ -260,34 +234,6 @@ function Rename({ subject }: { subject: Subject }) {
         />
       </Layout>
     </form>
-  );
-}
-
-function Delete({ subject }: { subject: Subject }) {
-  const { accounts } = useHub();
-  const { busy, problem, apply } = useChange();
-  const owner = accounts.find((account) => account.id === subject.accountId)?.label ?? "the account";
-  const remove = () =>
-    apply({ op: "delete", accountId: subject.accountId, path: subject.path }, `“${subject.name}” moved to the recycle bin.`);
-
-  return (
-    <Layout
-      icon={<Trash2 />}
-      problem={problem}
-      actions={
-        <>
-          <Button size="sm" variant="destructive" onClick={remove} disabled={busy}>
-            {busy ? "Deleting…" : "Delete"}
-          </Button>
-          <Cancel label="Keep" first />
-        </>
-      }
-    >
-      <p className="min-w-0 break-words">
-        Delete <Name>{subject.name}</Name>
-        {subject.isDir ? " and everything in it" : ""}? <span className="text-muted-foreground">It goes to the TeraBox recycle bin of {owner}.</span>
-      </p>
-    </Layout>
   );
 }
 
