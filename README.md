@@ -13,9 +13,9 @@ TeraFuse is a self-hosted dashboard that merges the files of several TeraBox acc
 shows how much space is left across all of them, and downloads files over many connections at once.
 It runs on your own computer, and your sessions never leave it except to reach TeraBox.
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-023e8a.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-072ac8.svg)](LICENSE)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)
-![React 19](https://img.shields.io/badge/React-19-023e8a.svg)
+![React 19](https://img.shields.io/badge/React-19-072ac8.svg)
 ![Runs locally](https://img.shields.io/badge/runs-on%20localhost%20only-38b000.svg)
 
 ![All accounts shown as one drive](docs/screenshots/overview-light.png)

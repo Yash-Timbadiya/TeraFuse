@@ -46,7 +46,7 @@ export function formatCount(count: number, singular: string, plural = `${singula
  * Order alternates blue and green so neighbouring accounts never look alike.
  */
 const ACCOUNT_COLORS: [string, string][] = [
-  ["#023e8a", "#6cabfd"], // french blue
+  ["#072ac8", "#6cabfd"], // french blue
   ["#38b000", "#77ff38"], // bright fern
   ["#00b4d8", "#4ee1ff"], // turquoise surf
   ["#008000", "#66ff66"], // green

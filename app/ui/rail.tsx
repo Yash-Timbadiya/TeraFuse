@@ -39,8 +39,8 @@ export function Rail({ place }: { place: Place }) {
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <a {...linkTo({})}>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Logo className="size-5" />
+                <span className="flex h-8 shrink-0 items-center justify-center">
+                  <Logo className="h-7 w-auto text-brand" />
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
                   <span className="truncate font-semibold text-foreground">TeraFuse</span>

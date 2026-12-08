@@ -23,6 +23,7 @@
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-link: var(--link);
+  --color-brand: var(--brand);
   --color-success: var(--success);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -71,9 +72,11 @@
   --destructive: #dc2626;
 
   /* Accents from the two palettes: french_blue and bright_fern. */
-  --primary: #023e8a;
+  --primary: #072ac8;
   --primary-foreground: #ffffff;
-  --link: #023e8a;
+  --link: #072ac8;
+  /* The logo's orange. Nothing else uses it. */
+  --brand: #fa6900;
   --ring: #2381fc;
   --success: #38b000;
 
@@ -122,7 +125,7 @@
 }
 
 /* File types: a small dot and the folder breakdown bar. Blue and green scales only. */
-[data-kind="folder"] { --k: light-dark(#023e8a, #6cabfd); }
+[data-kind="folder"] { --k: light-dark(#072ac8, #6cabfd); }
 [data-kind="video"] { --k: light-dark(#0077b6, #3bbaff); }
 [data-kind="image"] { --k: light-dark(#00b4d8, #4ee1ff); }
 [data-kind="audio"] { --k: light-dark(#48cae4, #92dfef); }
