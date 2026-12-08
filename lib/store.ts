@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { DATA_DIR } from "./config";
+import { onHostLearned } from "./terabox";
 import type { PublicAccount } from "./types";
 
 /**
@@ -43,8 +44,10 @@ let queue: Promise<unknown> = Promise.resolve();
 
 function update<T>(change: (accounts: StoredAccount[]) => { next: StoredAccount[]; result: T }): Promise<T> {
   const run = queue.then(async () => {
-    const { next, result } = change(await readAccounts());
-    await writeAccounts(next);
+    const accounts = await readAccounts();
+    const { next, result } = change(accounts);
+    // The same list back means nothing changed, so there is nothing to write.
+    if (next !== accounts) await writeAccounts(next);
     return result;
   });
   queue = run.catch(() => undefined);
@@ -97,6 +100,18 @@ export function saveAccount(input: NewAccount): Promise<{ account: StoredAccount
     return { next: [...accounts, account], result: { account, updated: false } };
   });
 }
+
+/** Saves the host an account was found to live on, so the next start asks there first. */
+function rememberHost(ndus: string, host: string): Promise<void> {
+  return update((accounts) => {
+    const stale = accounts.some((a) => a.ndus === ndus && a.host !== host);
+    return { next: stale ? accounts.map((a) => (a.ndus === ndus ? { ...a, host } : a)) : accounts, result: undefined };
+  });
+}
+
+onHostLearned((ndus, host) => {
+  rememberHost(ndus, host).catch((error) => console.error("data/accounts.json could not be updated:", error));
+});
 
 export function removeAccount(id: string): Promise<boolean> {
   return update((accounts) => {

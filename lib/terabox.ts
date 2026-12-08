@@ -82,6 +82,18 @@ function hostOf(session: Session): string {
   return hostOverrides.get(session.ndus) ?? session.host;
 }
 
+type HostListener = (ndus: string, host: string) => void;
+let hostListener: HostListener | undefined;
+
+/**
+ * Registers what to do when an account turns out to live on another host than
+ * the one it was saved with. lib/store.ts uses it to save the right host, so the
+ * next start of the app asks there first.
+ */
+export function onHostLearned(listener: HostListener): void {
+  hostListener = listener;
+}
+
 function headersFor(session: Session, host: string): HeadersInit {
   return {
     Cookie: `ndus=${session.ndus}; lang=en`,
@@ -92,11 +104,27 @@ function headersFor(session: Session, host: string): HeadersInit {
   };
 }
 
+/**
+ * TeraBox's front hosts drop a share of new connections outright: measured in
+ * December 2026, www.terabox.com reset 4 to 5 of every 10. A dropped connection
+ * fails within half a second, so it is tried again after each of these waits.
+ */
+const RETRY_WAITS_MS = [150, 300, 600, 1000, 1500];
+
 async function fetchOrThrow(url: URL | string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
-  try {
-    return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-  } catch {
-    throw new TeraboxError("Could not reach TeraBox (network problem or timeout).", ERRNO_NETWORK);
+  // A POST may have been carried out before its connection dropped, so only reads are repeated.
+  const repeatable = (init.method ?? "GET").toUpperCase() === "GET";
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
+    } catch (error) {
+      // A timeout has already used up its wait; repeating it would only multiply that.
+      const timedOut = error instanceof Error && error.name === "TimeoutError";
+      if (!repeatable || timedOut || attempt >= RETRY_WAITS_MS.length) {
+        throw new TeraboxError("Could not reach TeraBox (network problem or timeout).", ERRNO_NETWORK);
+      }
+      await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS_MS[attempt]));
+    }
   }
 }
 
@@ -110,8 +138,9 @@ function formBody(fields: Record<string, string>): string {
 }
 
 /**
- * One API call, no errno interpretation. Returns the parsed body and response
- * headers. With `form` it is a POST, which is how TeraBox takes changes.
+ * One API call, no errno interpretation. Returns the parsed body, the response
+ * headers and the host that was asked. With `form` it is a POST, which is how
+ * TeraBox takes changes.
  */
 async function raw(session: Session, pathname: string, params: Record<string, string>, form?: Record<string, string>) {
   const host = hostOf(session);
@@ -137,7 +166,7 @@ async function raw(session: Session, pathname: string, params: Record<string, st
   }
   const text = await response.text();
   try {
-    return { body: JSON.parse(text) as Json, headers: response.headers };
+    return { body: JSON.parse(text) as Json, headers: response.headers, host };
   } catch {
     throw new TeraboxError("TeraBox sent a page instead of data. It may be blocking this request.", ERRNO_BAD_RESPONSE);
   }
@@ -195,9 +224,14 @@ async function call(
   let triedToken = false;
   let triedHost = false;
   for (;;) {
-    const { body, headers } = await raw(session, pathname, params, form);
+    const { body, headers, host: asked } = await raw(session, pathname, params, form);
     const errno = Number(body.errno ?? 0);
-    if (errno === 0 || tolerate.includes(errno)) return body;
+    if (errno === 0 || tolerate.includes(errno)) {
+      // The call went through on a host other than the saved one: that host is the account's.
+      const learned = hostOverrides.get(session.ndus);
+      if (errno === 0 && learned && learned !== session.host) hostListener?.(session.ndus, learned);
+      return body;
+    }
 
     if ((errno === ERRNO_NEEDS_JS_TOKEN || errno === ERRNO_STALE_JS_TOKEN) && !triedToken) {
       triedToken = true;
@@ -205,29 +239,34 @@ async function call(
       continue;
     }
     // A logged-in account can be told "not logged in" on the wrong regional host;
-    // the reply then names the host to use.
+    // the reply then names the host to use. What counts is the host this request
+    // went to: another call for the same account may have learned the host meanwhile.
     const prefix = headers.get("url-domain-prefix");
     if (errno === ERRNO_NOT_LOGGED_IN && prefix && /^[a-z0-9-]+$/i.test(prefix) && !triedHost) {
       triedHost = true;
       const regional = `${prefix}.terabox.com`;
-      if (regional !== hostOf(session)) {
+      if (regional !== asked) {
         hostOverrides.set(session.ndus, regional);
         continue;
       }
     }
-    if (errno === ERRNO_NOT_LOGGED_IN) hostOverrides.delete(session.ndus);
+    // Only a refusal from the learned host itself says that host is no longer right.
+    if (errno === ERRNO_NOT_LOGGED_IN && hostOverrides.get(session.ndus) === asked) hostOverrides.delete(session.ndus);
     throw new TeraboxError(describe(errno), errno);
   }
 }
 
-/** Finds a mirror domain on which this token is logged in. */
+/**
+ * Finds the host on which this token is logged in. A mirror may answer by
+ * naming the account's regional host; that one is returned, not the mirror.
+ */
 export async function findHost(ndus: string): Promise<string> {
   let lastError: unknown = new TeraboxError(describe(ERRNO_NOT_LOGGED_IN), ERRNO_NOT_LOGGED_IN);
   let sawRejection = false;
   for (const host of HOSTS) {
     try {
       await call({ ndus, host }, "/api/check/login");
-      return host;
+      return hostOf({ ndus, host });
     } catch (error) {
       // A definite "not logged in" outranks a mirror that merely failed to answer.
       if (error instanceof TeraboxError && error.expired) {
