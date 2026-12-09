@@ -1,0 +1,16 @@
+/* The piece tray's own styles. Tokens come from components/iso/iso.css. */
+
+/* The pieces are the file arriving: the one lit thing. They dim while the download is paused. */
+.pc-piece {
+  transition: opacity 200ms var(--anatomy-ease);
+}
+
+.pc[data-paused] .pc-piece {
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-piece {
+    transition: none;
+  }
+}

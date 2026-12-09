@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { ArrowDownToLine, Folder, FolderOpen, Pause, Play, X } from "lucide-react";
+import { Activity, Folder, FolderOpen, Pause, Play, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -9,8 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,7 +30,9 @@ import { formatBytes, formatCount, formatDuration, formatShare, formatSpeed, kin
 import { useHub } from "../client/hub-context";
 import { linkTo } from "../client/place";
 import { Confirm } from "./confirm";
+import { DownloadFolderPicker } from "./download-folder-picker";
 import { KIND_ICONS, SplitName } from "./file-table";
+import { TransferIllustration } from "./illustrations";
 
 /** The download list: what is running, waiting and finished, with the settings that decide how fast it goes. */
 export function Downloads() {
@@ -40,17 +43,17 @@ export function Downloads() {
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">Downloads</h1>
         <p className="mt-1 text-sm break-all text-muted-foreground">
-          {downloads ? `Saved to ${downloads.settings.folder}` : "Reading the download list…"}
+          {downloads ? `Saved to ${downloads.settings.folder}` : "Loading downloads…"}
         </p>
       </div>
 
       {downloads ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          <div className="grid gap-4 @4xl/main:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="grid min-w-0 items-start gap-4 @3xl/main:grid-cols-[minmax(0,1fr)_minmax(17rem,0.68fr)]">
+          <div className="grid min-w-0 gap-4">
             <SpeedCard snapshot={downloads} />
-            <SettingsCard settings={downloads.settings} />
+            <QueueCard snapshot={downloads} />
           </div>
-          <QueueCard snapshot={downloads} />
+          <SettingsCard settings={downloads.settings} />
         </div>
       ) : (
         <Card role="status" aria-label="Loading downloads" className="shadow-xs">
@@ -75,7 +78,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 const SPEED_CONFIG = {
-  speed: { label: "Speed", colors: { light: ["#38b000"], dark: ["#38b000"] } },
+  speed: { label: "Speed", colors: { light: ["var(--success)"], dark: ["var(--success)"] } },
 } satisfies ChartConfig;
 
 /** The last minute of speed, one reading a second. The figure above it says the same in words. */
@@ -99,22 +102,19 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
   const waiting = now.active - now.running;
 
   return (
-    <Card className="shadow-xs">
+    <Card className="gap-4 shadow-xs">
       <CardHeader>
-        <CardDescription>Download speed</CardDescription>
-        <CardTitle className="text-4xl font-semibold tracking-tight tabular-nums">
+        <CardDescription className="flex items-center gap-2"><Activity className="size-4 text-link" aria-hidden="true" />Download speed</CardDescription>
+        <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">
           {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : now.active > 0 ? "Waiting" : "Idle"}
         </CardTitle>
         <CardAction>
-          <Badge variant="outline">{now.active > 0 ? `${now.running} running${waiting > 0 ? `, ${waiting} waiting` : ""}` : "Nothing active"}</Badge>
+          {now.active > 0 && <Badge variant="outline">{now.running} running{waiting > 0 ? `, ${waiting} waiting` : ""}</Badge>}
         </CardAction>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         {now.active === 0 ? (
-          <p className="mt-auto text-sm text-muted-foreground">
-            Choose Download in the menu at the end of a file&apos;s or folder&apos;s row. Downloads keep going while this page is closed, as long
-            as the app is running.
-          </p>
+          <p className="text-sm text-muted-foreground">Transfers continue in the background while TeraFuse is running.</p>
         ) : (
           <>
             <SpeedGraph speeds={downloadSpeeds} />
@@ -124,7 +124,7 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
                 role="img"
                 aria-label={`${formatShare(now.received, now.total)} of the active downloads received`}
               >
-                <div className="hatch h-full rounded-full bg-success" style={{ width: `${Math.max(share * 100, 1.5)}%` }} />
+                <ProgressFill share={Math.max(share, 0.015)} running />
               </div>
               <div className="mt-2 flex justify-between text-xs text-muted-foreground tabular-nums">
                 <span>{formatBytes(now.received)} received</span>
@@ -148,6 +148,7 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
   const [state, setState] = useState<{ busy: boolean; problem?: string }>({ busy: false });
   // What the fields start from. Replaced after a save, because the server may tidy what was typed.
   const [stored, setStored] = useState(settings);
+  const [folder, setFolder] = useState(settings.folder);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -161,51 +162,52 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
     setState(result.ok ? { busy: false } : { busy: false, problem: result.error });
     if (result.ok) {
       setStored(result.data.settings);
+      setFolder(result.data.settings.folder);
       rereadDownloads();
       toast.success("Download settings saved", { description: "They apply to downloads that start from now on." });
     }
   }
 
   return (
-    <Card className="shadow-xs">
+    <Card className="gap-4 shadow-xs">
       <CardHeader>
-        <CardTitle>Speed and folder</CardTitle>
-        <CardDescription>
-          TeraBox limits each connection to about 1 MB/s on a free account, so a file is fetched over many at once. Use roughly as many
-          connections as your line has MB/s: 16 fills a 10 MB/s line, and more than the line can carry adds nothing.
-        </CardDescription>
+        <CardTitle className="flex items-center gap-2"><SlidersHorizontal className="size-4 text-link" aria-hidden="true" />Download settings</CardTitle>
+        <CardDescription>Changes apply to new transfers.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form key={JSON.stringify(stored)} className="grid gap-4" onSubmit={submit}>
-          <div className="grid gap-4 @md/main:grid-cols-2">
+        <form key={JSON.stringify(stored)} className="@container/settings grid gap-4" onSubmit={submit}>
+          <div className="grid gap-4 @xs/settings:grid-cols-2">
             <div className="grid gap-2">
               <Label htmlFor="dl-connections">Connections per file</Label>
-              <InputGroup>
-                <InputGroupInput
-                  id="dl-connections"
-                  name="connections"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={100}
-                  defaultValue={stored.connections}
-                  required
-                />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>per file</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              <p className="text-xs text-muted-foreground">1 to 100. Shared between TeraBox&apos;s file servers.</p>
+              <Input
+                id="dl-connections"
+                name="connections"
+                type="number"
+                className="no-number-steppers"
+                inputMode="numeric"
+                min={1}
+                max={100}
+                defaultValue={stored.connections}
+                aria-describedby="dl-connections-range"
+                required
+              />
+              <p id="dl-connections-range" className="text-xs text-muted-foreground">1 to 100</p>
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="dl-parallel">Files at the same time</Label>
-              <InputGroup>
-                <InputGroupInput id="dl-parallel" name="parallel" type="number" inputMode="numeric" min={1} max={5} defaultValue={stored.parallel} required />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>files</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              <p className="text-xs text-muted-foreground">1 to 5. Each file gets its own connections.</p>
+              <Label htmlFor="dl-parallel">Parallel files</Label>
+              <Input
+                id="dl-parallel"
+                name="parallel"
+                type="number"
+                className="no-number-steppers"
+                inputMode="numeric"
+                min={1}
+                max={5}
+                defaultValue={stored.parallel}
+                aria-describedby="dl-parallel-range"
+                required
+              />
+              <p id="dl-parallel-range" className="text-xs text-muted-foreground">1 to 5</p>
             </div>
           </div>
           <div className="grid gap-2">
@@ -214,15 +216,18 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
               <InputGroupAddon>
                 <Folder />
               </InputGroupAddon>
-              <InputGroupInput id="dl-folder" name="folder" defaultValue={stored.folder} autoComplete="off" spellCheck={false} required />
+              <InputGroupInput id="dl-folder" name="folder" value={folder} onChange={(event) => setFolder(event.target.value)} autoComplete="off" spellCheck={false} required />
+              <InputGroupAddon align="inline-end">
+                <DownloadFolderPicker value={folder} onSelect={setFolder} disabled={state.busy} />
+              </InputGroupAddon>
             </InputGroup>
             <p className="text-xs text-muted-foreground">
-              A full path on this computer. A downloaded folder keeps its subfolders. Changes apply to downloads that start afterwards.
+              Use a full path on this computer.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={state.busy}>
-              {state.busy ? "Saving…" : "Save"}
+              {state.busy ? "Saving…" : "Save settings"}
             </Button>
             {state.problem && (
               <p className="text-sm text-destructive" role="alert">
@@ -237,7 +242,7 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
 }
 
 function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
-  const { rereadDownloads } = useHub();
+  const { accounts, rereadDownloads } = useHub();
   const [problem, setProblem] = useState("");
   const { jobs } = snapshot;
   // Running first, then waiting, then stopped, then finished; newest first within the finished.
@@ -257,22 +262,17 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
   }
 
   return (
-    <Card className="shadow-xs">
-      <CardHeader>
+    <Card className="gap-4 shadow-xs">
+      <CardHeader className="gap-3">
         <CardTitle id="downloads-title" className="flex items-center gap-2">
-          Files
+          Download queue
           <Badge variant="secondary" className="tabular-nums">
             {jobs.length}
           </Badge>
         </CardTitle>
-        <CardDescription>
-          {jobs.length === 0
-            ? "Nothing has been downloaded yet."
-            : "A paused or interrupted download keeps what it has and carries on from there."}
-        </CardDescription>
         {jobs.length > 0 && (
-          <CardAction>
-            <ButtonGroup>
+          <div className="col-span-full">
+            <ButtonGroup className="max-w-full flex-wrap gap-y-1">
               <Button variant="outline" size="sm" disabled={active === 0} onClick={() => run(actOnAllDownloads("pauseAll"))}>
                 <Pause />
                 Pause all
@@ -285,7 +285,7 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
                 Clear finished
               </Button>
             </ButtonGroup>
-          </CardAction>
+          </div>
         )}
       </CardHeader>
 
@@ -296,19 +296,17 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
           </p>
         )}
         {jobs.length === 0 ? (
-          <Empty className="border border-dashed">
+          <Empty className="gap-4 border border-dashed bg-muted/20 p-5">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ArrowDownToLine />
-              </EmptyMedia>
+              <div className="mb-2 flex w-full justify-center pr-14"><TransferIllustration /></div>
               <EmptyTitle>No downloads yet</EmptyTitle>
               <EmptyDescription>
-                Open a folder, then choose Download in the menu at the end of a row. Downloading a folder brings everything inside it.
+                {accounts.length > 0 ? "Choose Download from a file or folder’s row menu." : "Connect an account to browse and download files."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
               <Button asChild variant="outline">
-                <a {...linkTo({})}>Browse files</a>
+                <a {...linkTo({ connect: accounts.length === 0 })}>{accounts.length > 0 ? "Browse files" : "Connect account"}</a>
               </Button>
             </EmptyContent>
           </Empty>
@@ -402,10 +400,7 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
             aria-valuemax={100}
             aria-valuenow={Math.round(share * 100)}
           >
-            <div
-              className={cn("h-full rounded-full", job.state === "downloading" ? "hatch bg-success" : "bg-muted-foreground/40")}
-              style={{ width: `${share * 100}%` }}
-            />
+            <ProgressFill share={share} running={job.state === "downloading"} />
           </div>
         )}
 
@@ -467,6 +462,18 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
         }}
       />
     </li>
+  );
+}
+
+function ProgressFill({ share, running }: { share: number; running: boolean }) {
+  return (
+    <div
+      className={cn(
+        "size-full rounded-full motion-safe:transition-[clip-path] motion-safe:duration-500 motion-safe:ease-linear",
+        running ? "hatch bg-success" : "bg-muted-foreground/40",
+      )}
+      style={{ clipPath: `inset(0 ${(1 - share) * 100}% 0 0 round 999px)` }}
+    />
   );
 }
 

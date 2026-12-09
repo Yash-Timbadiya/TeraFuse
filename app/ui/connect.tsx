@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { CircleAlert, Eye, EyeOff } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, Link2, LoaderCircle, LockKeyhole } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,20 +14,20 @@ import type { PublicAccount } from "@/lib/types";
 import { send } from "../client/data";
 import { useHub } from "../client/hub-context";
 import { go } from "../client/place";
+import { ConnectionIllustration } from "./illustrations";
 
 const Key = Kbd;
 
 const STEPS: { title: ReactNode; body: ReactNode }[] = [
   {
-    title: "Log in inside a private window",
-    body: "Open an Incognito window, go to terabox.com and log in to the account you want to add. A private window keeps this session apart from your other accounts.",
+    title: "Sign in to TeraBox",
+    body: "Use a private browser window for the account you want to add.",
   },
   {
     title: "Open the cookie list",
     body: (
       <>
-        Press <Key>F12</Key>, choose the <b className="font-medium text-foreground">Application</b> tab, then{" "}
-        <b className="font-medium text-foreground">Cookies</b> in the left column and click the TeraBox address under it.
+        Press <Key>F12</Key> and choose <b className="font-medium text-foreground">Application → Cookies → terabox.com</b>.
       </>
     ),
   },
@@ -39,14 +39,13 @@ const STEPS: { title: ReactNode; body: ReactNode }[] = [
     ),
     body: (
       <>
-        Find the row named <Key>ndus</Key>, double-click its <b className="font-medium text-foreground">Value</b> and copy it.
-        Paste it in the form.
+        Double-click its <b className="font-medium text-foreground">Value</b>, then copy and paste it into the form.
       </>
     ),
   },
   {
     title: "Close the window without logging out",
-    body: "Pressing Log out ends the session and disconnects the account here. Just close the window.",
+    body: "Logging out ends the session and disconnects the account.",
   },
 ];
 
@@ -84,38 +83,17 @@ export function Connect() {
           {first ? "Connect your first TeraBox account" : "Connect another account"}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          TeraBox has no sign-in for outside apps, so this one borrows the session of a browser where you are already logged
-          in. You never type a password here.
+          Use the session from a browser where you’re signed in to TeraBox.
         </p>
       </div>
 
-      <div className="grid max-w-6xl items-start gap-4 @3xl/main:grid-cols-[1.2fr_1fr]">
+      <div className="grid max-w-5xl items-start gap-4 @2xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="shadow-xs">
           <CardHeader>
-            <CardTitle>How to get the cookie</CardTitle>
-            <CardDescription>Four steps, about a minute.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ol className="grid gap-5">
-              {STEPS.map((step, index) => (
-                <li key={index} className="flex gap-3">
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-semibold tabular-nums">
-                    {index + 1}
-                  </span>
-                  <div className="grid gap-1 pt-0.5">
-                    <h2 className="text-sm font-semibold">{step.title}</h2>
-                    <p className="text-sm text-muted-foreground">{step.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-xs">
-          <CardHeader>
-            <CardTitle>Account details</CardTitle>
-            <CardDescription>The cookie opens the whole account, like a password.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Link2 className="size-4 text-link" aria-hidden="true" />Account details</CardTitle>
+            <CardDescription>
+              <a href="#session-cookie-guide" className="text-link underline-offset-4 hover:underline">Find your session cookie</a>
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <form className="grid gap-4" onSubmit={submit}>
@@ -131,11 +109,13 @@ export function Connect() {
                     spellCheck={false}
                     placeholder="Paste here"
                     className="font-mono"
+                    onChange={() => setProblem("")}
                     aria-describedby={problem ? "connect-problem" : undefined}
                     aria-invalid={problem ? true : undefined}
                   />
                   <InputGroupAddon align="inline-end">
                     <InputGroupButton
+                      type="button"
                       size="icon-xs"
                       onClick={() => setShowCookie((shown) => !shown)}
                       aria-label={showCookie ? "Hide the cookie" : "Show the cookie"}
@@ -160,14 +140,38 @@ export function Connect() {
                 </Alert>
               )}
 
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy} aria-busy={busy}>
+                {busy && <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />}
                 {busy ? "Checking with TeraBox…" : "Connect account"}
               </Button>
 
-              <p className="text-xs text-muted-foreground">
-                It is stored on this computer only and is sent to TeraBox and nowhere else.
-              </p>
+              <div className="flex gap-2 rounded-lg border bg-muted/35 p-3 text-xs text-muted-foreground">
+                <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                <p>Treat the cookie like a password. TeraFuse stores it on this computer and only sends it to TeraBox.</p>
+              </div>
             </form>
+          </CardContent>
+        </Card>
+
+        <Card id="session-cookie-guide" className="scroll-mt-16 gap-3 shadow-xs">
+          <CardHeader>
+            <CardTitle>Find your session cookie</CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            <ConnectionIllustration />
+            <ol className="grid gap-3 border-t pt-4">
+              {STEPS.map((step, index) => (
+                <li key={index} className="flex gap-3">
+                  <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md border bg-muted/50 text-xs font-medium text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <div className="grid gap-0.5">
+                    <p className="text-sm font-medium">{step.title}</p>
+                    <p className="text-xs leading-relaxed text-muted-foreground">{step.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </CardContent>
         </Card>
       </div>

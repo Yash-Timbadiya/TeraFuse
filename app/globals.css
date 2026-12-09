@@ -1,10 +1,8 @@
 /*
  * TeraFuse theme.
  *
- * Surfaces are neutral: white cards on a light grey canvas, or near-black cards
- * on black in dark mode. The blue and green palettes appear only as accents:
- * blue for actions (buttons, active items, links, focus), green for data
- * (meters and highlighted bars). See .impeccable.md.
+ * Light and dark surface colors match the portfolio. TeraFuse keeps its
+ * French blue primary and orange logo in both themes.
  */
 @import "tailwindcss";
 @import "tw-animate-css";
@@ -108,40 +106,40 @@
   --glow: rgb(7 42 200 / 0.55);
   --glow-soft: rgb(35 129 252 / 0.5);
 
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --canvas: #f4f4f5;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --border: #e4e4e7;
-  --input: #e4e4e7;
-  --destructive: #dc2626;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.141 0.005 285.823);
+  --canvas: var(--sidebar);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.141 0.005 285.823);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.141 0.005 285.823);
+  --secondary: oklch(0.967 0.001 286.375);
+  --secondary-foreground: oklch(0.141 0.005 285.823);
+  --muted: oklch(0.967 0.001 286.375);
+  --muted-foreground: oklch(0.552 0.016 285.938);
+  --accent: oklch(0.967 0.001 286.375);
+  --accent-foreground: oklch(0.21 0.006 285.885);
+  --border: oklch(0.92 0.004 286.32);
+  --input: oklch(0.92 0.004 286.32);
+  --destructive: oklch(0.577 0.245 27.325);
 
-  /* Accents from the two palettes: french_blue and bright_fern. */
   --primary: #072ac8;
-  --primary-foreground: #ffffff;
-  --link: #072ac8;
-  /* The logo's orange. Nothing else uses it. */
+  --primary-foreground: oklch(0.985 0 0);
+  --link: oklch(0.488 0.243 264.376);
   --brand: #fa6900;
-  --ring: #2381fc;
-  --success: #38b000;
+  --ring: oklch(0.705 0.015 286.067);
+  --success: oklch(0.723 0.219 149.579);
+  --selection: oklch(0.141 0.005 285.823);
+  --selection-foreground: oklch(0.985 0 0);
 
   /* The sidebar is the grey frame around the white inset panel (the dashboard-01 layout). */
-  --sidebar: #f4f4f5;
-  --sidebar-foreground: #3f3f46;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.141 0.005 285.823);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: #e7e7ea;
-  --sidebar-accent-foreground: #0a0a0a;
-  --sidebar-border: #e4e4e7;
+  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
+  --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: var(--ring);
 
   /* Motion: a strong ease-out for things that enter or respond to a press. */
@@ -150,38 +148,35 @@
 
 .dark {
   color-scheme: dark;
-  --glow: rgb(35 129 252 / 0.5);
-  --glow-soft: rgb(108 171 253 / 0.45);
+  --glow: color-mix(in oklab, var(--primary) 65%, transparent);
+  --glow-soft: color-mix(in oklab, var(--link) 45%, transparent);
 
-  --background: #0a0a0a;
-  --foreground: #fafafa;
-  --canvas: #000000;
-  --card: #0c0c0d;
-  --card-foreground: #fafafa;
-  --popover: #111112;
-  --popover-foreground: #fafafa;
-  --secondary: #1a1a1c;
-  --secondary-foreground: #fafafa;
-  --muted: #18181a;
-  --muted-foreground: #a1a1aa;
-  --accent: #1a1a1c;
-  --accent-foreground: #fafafa;
-  --border: #232326;
-  --input: #2a2a2e;
-  --destructive: #f87171;
+  --background: oklch(0.141 0.005 285.823);
+  --foreground: oklch(0.985 0 0);
+  --canvas: var(--background);
+  --card: oklch(0.21 0.006 285.885);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.274 0.006 286.033);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.274 0.006 286.033);
+  --muted-foreground: oklch(0.705 0.015 286.067);
+  --accent: oklch(0.274 0.006 286.033);
+  --accent-foreground: oklch(0.985 0 0);
+  --border: oklch(0.274 0.006 286.033);
+  --input: lab(100% 0 0 / 0.15);
+  --destructive: color-mix(in oklab, oklch(0.505 0.213 27.518) 57%, var(--foreground));
+  --link: oklch(0.623 0.214 259.815);
+  --ring: oklch(0.552 0.016 285.938);
+  --selection: oklch(0.985 0 0);
+  --selection-foreground: oklch(0.141 0.005 285.823);
 
-  /* Lighter steps of the same two scales, so they read on black. */
-  --primary: #2381fc;
-  --primary-foreground: #ffffff;
-  --link: #6cabfd;
-  --ring: #2381fc;
-  --success: #38b000;
-
-  --sidebar: #000000;
-  --sidebar-foreground: #d4d4d8;
-  --sidebar-accent: #1a1a1c;
-  --sidebar-accent-foreground: #fafafa;
-  --sidebar-border: #232326;
+  --sidebar: oklch(0.21 0.006 285.885);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
 }
 
 /* File types: a small dot and the folder breakdown bar. Blue and green scales only. */
@@ -205,16 +200,27 @@
   body {
     @apply bg-canvas text-foreground antialiased;
     font-feature-settings: "tnum" 1;
-    caret-color: var(--primary);
+    caret-color: var(--link);
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--primary) 22%, transparent);
+    background: var(--selection);
+    color: var(--selection-foreground);
   }
 
   button:not(:disabled),
   [role="tab"]:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@utility no-number-steppers {
+  appearance: textfield;
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
   }
 }
 

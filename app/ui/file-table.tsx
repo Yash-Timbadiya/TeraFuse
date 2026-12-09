@@ -153,7 +153,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
       meta: { label: "Name", placeholder: "Filter names on this page…", variant: "text" },
       enableColumnFilter: true,
       enableHiding: false,
-      size: 330,
+      size: 280,
     },
     {
       id: "kind",
@@ -169,7 +169,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
       // Filtered by the tabs above the table rather than a toolbar menu.
       meta: { label: "Type", variant: "select", options: KIND_OPTIONS, hideInToolbar: true },
       enableColumnFilter: true,
-      size: 120,
+      size: 104,
     },
     ...(merged
       ? [
@@ -192,7 +192,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
               options: accounts.map((account) => ({ label: account.label, value: account.id })),
             },
             enableColumnFilter: true,
-            size: 170,
+            size: 152,
           } satisfies ColumnDef<DataTableFeatures, Row, unknown>,
         ]
       : []),
@@ -264,11 +264,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
             {rows.length}
           </Badge>
         </CardTitle>
-        <CardDescription>
-          {truncated
-            ? "The list was cut short, so this is not everything."
-            : "Folders first. Open a file's name for its details, or use the menu at the end of a row."}
-        </CardDescription>
+        {truncated && <CardDescription>Showing a partial list.</CardDescription>}
       </CardHeader>
 
       <CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4">

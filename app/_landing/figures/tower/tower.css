@@ -1,0 +1,31 @@
+/* The drive tower's own styles. Tokens come from components/iso/iso.css. */
+
+/* A lamp is dark until its unit is seated, then it takes its account's colour (--acct, app/client/format.ts). */
+.tower-lamp {
+  fill: var(--anatomy-faint);
+  stroke: none;
+  transition: fill 240ms var(--anatomy-ease);
+}
+
+.tower-unit[data-on] .tower-lamp {
+  fill: var(--acct);
+}
+
+/* The gauge ring: a part is a faint track until its account is in, then the one lit colour. */
+.tower-part {
+  stroke: var(--anatomy-faint);
+  stroke-width: 3.2px;
+  stroke-linecap: round;
+  transition: stroke 240ms var(--anatomy-ease);
+}
+
+.tower-part[data-on] {
+  stroke: var(--anatomy-lit);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tower-lamp,
+  .tower-part {
+    transition: none;
+  }
+}

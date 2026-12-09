@@ -215,7 +215,7 @@ export function DashboardPreview() {
   ];
 
   return (
-    <div className="relative isolate mt-4 w-full max-w-5xl sm:mt-8">
+    <div className="relative isolate mx-auto w-full max-w-5xl">
       <Glow />
       <MockupFrame className="flex-col shadow-lg motion-safe:animate-rise motion-safe:[animation-delay:220ms]">
         <Mockup className="block">

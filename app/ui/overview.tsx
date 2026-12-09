@@ -1,13 +1,12 @@
 "use client";
 
 import { use } from "react";
-import { ArrowDownToLine, HardDrive } from "lucide-react";
+import { ArrowDownToLine, ArrowUpRight, ChartPie, FolderClosed, HardDrive, type LucideIcon } from "lucide-react";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
 import { EvilPieChart } from "@/components/evilcharts/charts/recharts-pie-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Listing, PublicAccount, Quota } from "@/lib/types";
 import { load } from "../client/data";
@@ -16,8 +15,10 @@ import { formatBytes, formatCount, formatShare, formatSpeed, KIND_COLORS, KIND_L
 import { useHub } from "../client/hub-context";
 import { linkTo, quotaUrl, type Place } from "../client/place";
 import { toRows } from "./file-table";
+import { FolderIllustration } from "./illustrations";
 
 type Read = { account: PublicAccount; quota: Quota | null };
+const SUMMARY_TILE = "flex min-h-32 min-w-0 flex-col gap-2.5 bg-card p-3 text-card-foreground @xl/main:p-4";
 
 /** Every account's quota. Accounts that can't be read come back with `quota: null`. */
 function useQuotas(): Read[] {
@@ -36,32 +37,37 @@ function useListing(url: string, place: Place) {
   return result.ok ? toRows(result.data.entries, place.scope === "all") : null;
 }
 
-/** A summary card in the dashboard-01 shape: a label, one figure, a badge, and two lines that explain the figure. */
 function Summary({
+  icon: Icon,
   label,
   value,
-  badge,
-  lead,
   note,
+  meter,
 }: {
+  icon: LucideIcon;
   label: string;
   value: string;
-  badge?: React.ReactNode;
-  lead: React.ReactNode;
   note: React.ReactNode;
+  meter?: number;
 }) {
   return (
-    <Card className="@container/card gap-4 shadow-xs">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums @[250px]/card:text-3xl">{value}</CardTitle>
-        {badge && <CardAction>{badge}</CardAction>}
-      </CardHeader>
-      <CardFooter className="mt-auto flex-col items-start gap-1 text-sm">
-        <div className="line-clamp-1 font-medium">{lead}</div>
-        <div className="line-clamp-2 text-muted-foreground">{note}</div>
-      </CardFooter>
-    </Card>
+    <div className={SUMMARY_TILE}>
+      <div className="flex min-h-7 items-center gap-2 text-xs leading-tight font-medium text-muted-foreground">
+        <span className="grid size-7 shrink-0 place-items-center rounded-md border bg-secondary/50 text-link">
+          <Icon aria-hidden="true" className="size-3.5" />
+        </span>
+        {label}
+      </div>
+      <div className="grid gap-1">
+        <div className="text-xl leading-tight font-semibold tracking-tight tabular-nums @xl/main:text-2xl">{value}</div>
+        <div className="text-xs leading-snug text-muted-foreground">{note}</div>
+      </div>
+      {meter !== undefined && (
+        <div className="mt-auto h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+          <div className="size-full origin-left bg-success motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-linear" style={{ transform: `scaleX(${Math.max(0, Math.min(meter, 1))})` }} />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -73,11 +79,10 @@ export function FreeSpaceCard() {
   const unread = reads.length - readable.length;
   return (
     <Summary
+      icon={HardDrive}
       label="Free space"
       value={readable.length === 0 ? "Unknown" : formatBytes(Math.max(total - used, 0))}
-      badge={<Badge variant="outline">{formatCount(reads.length, "account")}</Badge>}
-      lead={readable.length === 0 ? "No account could be read" : `${formatBytes(used)} used of ${formatBytes(total)}`}
-      note={unread > 0 ? `${formatCount(unread, "account")} could not be read and is left out.` : "Every account added together."}
+      note={unread > 0 ? `${formatCount(unread, "account")} unavailable` : `of ${formatBytes(total)} total`}
     />
   );
 }
@@ -89,11 +94,11 @@ export function UsedCard() {
   const fullest = shares.toSorted((a, b) => b.share - a.share)[0];
   return (
     <Summary
-      label="Space used"
+      icon={ChartPie}
+      label="Average space used"
       value={shares.length ? `${Math.round(average * 100)}%` : "Unknown"}
-      badge={fullest && <Badge variant="outline">Fullest {Math.round(fullest.share * 100)}%</Badge>}
-      lead={fullest ? `${fullest.account.label} is the fullest` : "No account could be read"}
-      note="Average share of each account that is full."
+      note={fullest ? `Fullest account at ${Math.round(fullest.share * 100)}%` : "No quota data"}
+      meter={fullest ? average : undefined}
     />
   );
 }
@@ -106,11 +111,10 @@ export function FolderCard({ url, place }: { url: string; place: Place }) {
   const folders = rows.length - files.length;
   return (
     <Summary
+      icon={FolderClosed}
       label="This folder"
       value={files.length > 0 ? formatBytes(bytes) : formatCount(folders, "folder")}
-      badge={<Badge variant="outline">{formatCount(rows.length, "item")}</Badge>}
-      lead={`${formatCount(files.length, "file")}, ${formatCount(folders, "folder")}`}
-      note={folders > 0 ? "Files at this level only, not inside folders." : "Every file at this level."}
+      note={files.length === 0 ? "No files at this level" : `${formatCount(files.length, "file")}, ${formatCount(folders, "folder")}`}
     />
   );
 }
@@ -120,23 +124,16 @@ export function DownloadsCard() {
   const now = summarize(downloads);
   return (
     <Summary
+      icon={ArrowDownToLine}
       label="Downloads"
       value={now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : now.active > 0 ? "Waiting" : "Idle"}
-      badge={
-        now.active > 0 && (
-          <Badge variant="outline" className="gap-1.5">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
-            {now.active} active
-          </Badge>
-        )
-      }
-      lead={now.active > 0 ? `${formatBytes(now.received)} of ${formatBytes(now.total)} received` : "Nothing downloading"}
       note={
-        <a className="inline-flex items-center gap-1 text-link underline-offset-4 hover:underline" {...linkTo({ downloads: true })}>
-          <ArrowDownToLine className="size-3.5" aria-hidden="true" />
-          Open the download list
+        <a className="inline-flex items-center gap-1 rounded-sm text-link underline-offset-4 hover:underline focus-visible:outline-2" {...linkTo({ downloads: true })}>
+          {now.active > 0 ? `${now.active} active · View queue` : "View queue"}
+          <ArrowUpRight aria-hidden="true" className="size-3 shrink-0" />
         </a>
       }
+      meter={now.active > 0 && now.total > 0 ? now.received / now.total : undefined}
     />
   );
 }
@@ -144,8 +141,8 @@ export function DownloadsCard() {
 const GB = 1024 ** 3;
 
 const SPACE_CONFIG = {
-  used: { label: "Used", colors: { light: ["#38b000"], dark: ["#38b000"] } },
-  free: { label: "Free", colors: { light: ["#d4d4d8"], dark: ["#3f3f46"] } },
+  used: { label: "Used", colors: { light: ["var(--success)"], dark: ["var(--success)"] } },
+  free: { label: "Free", colors: { light: ["var(--border)"], dark: ["var(--muted)"] } },
 } satisfies ChartConfig;
 
 /** Used and free space per account, as stacked bars. */
@@ -248,11 +245,9 @@ export function FolderChart({ url, place }: { url: string; place: Place }) {
 
 function ChartEmpty({ title, text }: { title: string; text: string }) {
   return (
-    <Empty className="min-h-40 border border-dashed p-6">
+    <Empty className="min-h-40 gap-2 border border-dashed p-4">
+      <FolderIllustration />
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <HardDrive />
-        </EmptyMedia>
         <EmptyTitle className="text-base">{title}</EmptyTitle>
         <EmptyDescription>{text}</EmptyDescription>
       </EmptyHeader>
@@ -261,6 +256,19 @@ function ChartEmpty({ title, text }: { title: string; text: string }) {
 }
 
 export function CardWait({ chart = false }: { chart?: boolean }) {
+  if (!chart) {
+    return (
+      <div className={SUMMARY_TILE} role="status" aria-label="Loading">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-7 shrink-0 rounded-md" />
+          <Skeleton className="h-3 w-2/3" />
+        </div>
+        <Skeleton className="h-6 w-1/2" />
+        <Skeleton className="h-3 w-3/4" />
+      </div>
+    );
+  }
+
   return (
     <Card className="shadow-xs" role="status" aria-label="Loading">
       <CardHeader>
@@ -268,14 +276,7 @@ export function CardWait({ chart = false }: { chart?: boolean }) {
         <Skeleton className="h-8 w-36" />
       </CardHeader>
       <CardContent className="grid gap-3">
-        {chart ? (
-          <Skeleton className="h-40 w-full" />
-        ) : (
-          <>
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-4 w-1/2" />
-          </>
-        )}
+        <Skeleton className="h-40 w-full" />
       </CardContent>
     </Card>
   );

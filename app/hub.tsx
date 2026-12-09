@@ -68,7 +68,7 @@ export default function Hub() {
     scope: accounts.some((account) => account.id === requested) ? requested : "all",
     dir: params.get("dir") || "/",
     q: (params.get("q") ?? "").trim(),
-    connect: params.has("connect") || accounts.length === 0,
+    connect: params.has("connect") || (accounts.length === 0 && !params.has("downloads")),
     downloads: params.has("downloads"),
   };
   const view = place.connect ? <Connect /> : place.downloads ? <Downloads /> : <Browser place={place} />;

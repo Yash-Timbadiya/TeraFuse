@@ -1,0 +1,57 @@
+/* The filling bench's own styles. Tokens come from components/iso/iso.css. */
+
+.mf {
+  cursor: ew-resize;
+}
+
+/* The liquid is the file arriving: the one lit thing, as tints of the lit colour. */
+.mf-liquid > .iso-fill,
+.mf-liquid > .iso-shade {
+  fill: color-mix(in oklab, var(--anatomy-lit) 26%, var(--anatomy-paper));
+}
+
+.mf-liquid > .iso-top {
+  fill: color-mix(in oklab, var(--anatomy-lit) 15%, var(--anatomy-paper));
+}
+
+/* Glass: only a sheen on the near faces, so the liquid and the streams show through. */
+.mf-glass > .iso-shade {
+  opacity: 0.28;
+}
+
+/* A stream thins as the line is shared between more taps (--rate is each tap's share of a full one). */
+.mf-stream {
+  stroke: var(--anatomy-lit);
+  stroke-width: calc(0.7px + 1px * var(--rate, 1));
+  stroke-linecap: butt;
+  opacity: 0;
+  transition: opacity 160ms var(--anatomy-ease);
+}
+
+.mf-stream[data-on] {
+  opacity: 0.9;
+}
+
+/* Gaps in the paper colour that run down the streams, so they read as falling. */
+.mf-flow {
+  stroke: var(--anatomy-paper);
+  stroke-width: 1.9px;
+  stroke-linecap: butt;
+  opacity: 0.75;
+}
+
+/* A tap's lever lies across the header when shut and along the flow when open. */
+.mf-tap .mf-open,
+.mf-tap[data-on] .mf-shut {
+  display: none;
+}
+
+.mf-tap[data-on] .mf-open {
+  display: inline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mf-stream {
+    transition: none;
+  }
+}

@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CircleCheck, FolderInput, Gauge, RotateCcw } from "lucide-react";
+import { ArrowRight, FolderInput, Gauge, RotateCcw } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DashboardPreview } from "./_landing/dashboard-preview";
 import { CopyCommand } from "./_landing/copy-command";
-import { DownloadLanes } from "./_landing/download-lanes";
 import { FeatureBento } from "./_landing/feature-bento";
 import { CountUp, MotionRoot, Reveal, RevealItem } from "./_landing/motion";
-import NextJs from "./_landing/logos/nextjs";
-import ReactLogo from "./_landing/logos/react";
-import ShadcnUi from "./_landing/logos/shadcn-ui";
-import Tailwind from "./_landing/logos/tailwind";
-import TypeScript from "./_landing/logos/typescript";
 import { Footer } from "./_landing/footer";
 import { Navbar } from "./_landing/navbar";
 import { REPO, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./_landing/site";
 import { Glow, Section } from "./_landing/parts";
 import { GitHubMark } from "./ui/github-mark";
+import { ManifoldFigure } from "./_landing/figures/manifold/figure";
+import { PiecesFigure } from "./_landing/figures/pieces/figure";
+import { TowerFigure } from "./_landing/figures/tower/figure";
 
 export const metadata: Metadata = {
   title: { absolute: "TeraFuse: every TeraBox account in one drive, with fast downloads" },
@@ -40,19 +36,16 @@ const STEPS = [
     step: "Get the code",
     text: "You need Node.js 20.9 or newer and pnpm.",
     command: "git clone https://github.com/Yash-Timbadiya/TeraFuse.git",
-    notes: ["MIT licensed", "Read every line before you run it"],
   },
   {
     step: "Install",
-    text: "Fetches Next.js, React and the interface parts.",
+    text: "Install dependencies from the project folder.",
     command: "cd TeraFuse && pnpm install",
-    notes: ["No database to set up", "No account with anyone but TeraBox"],
   },
   {
     step: "Start it",
     text: "The dashboard opens at 127.0.0.1:3000/dashboard.",
     command: "pnpm dev",
-    notes: ["Listens on this computer only", "Then paste an account's ndus cookie"],
   },
 ];
 
@@ -132,62 +125,34 @@ export default function Home() {
         <Navbar />
 
         <main>
-          {/* Hero: the claim, two ways in, and the real dashboard under a soft light. */}
-          <Section className="overflow-hidden pt-10 pb-12 sm:pt-16 sm:pb-16 md:pt-20 md:pb-20">
-            <div className="mx-auto flex max-w-container flex-col gap-12 sm:gap-24">
-              <div className="flex flex-col items-center gap-5 text-center sm:gap-7">
-                <Badge variant="outline" className="max-w-full flex-wrap motion-safe:animate-appear gap-x-2 gap-y-1 rounded-full px-3 py-1 text-xs font-medium">
-                  <span className="text-muted-foreground">Free, open source, runs on your computer</span>
-                  <a href={REPO} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-foreground">
-                    Read the code
-                    <ArrowRight className="size-3" />
-                  </a>
-                </Badge>
-                <h1 className="relative z-10 inline-block max-w-5xl motion-safe:animate-appear bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl leading-tight font-semibold tracking-tight text-balance text-transparent motion-safe:[animation-delay:50ms] sm:text-6xl sm:leading-tight md:text-7xl md:leading-[1.1] dark:to-muted-foreground">
-                  Every TeraBox account, one fast drive
-                </h1>
-                <p className="relative z-10 max-w-185 motion-safe:animate-appear text-base font-medium text-balance text-muted-foreground motion-safe:[animation-delay:110ms] sm:text-xl">
-                  TeraFuse merges the files of several TeraBox accounts into one list and downloads big files over many
-                  connections at once, at the full speed of your line.
-                </p>
-                <div className="relative z-10 flex motion-safe:animate-appear flex-wrap justify-center gap-4 motion-safe:[animation-delay:160ms]">
-                  <Button asChild size="lg">
-                    <Link href="/dashboard">
-                      Open dashboard
-                      <ArrowRight />
-                    </Link>
-                  </Button>
-                  <Button asChild size="lg" variant="glow">
-                    <a href={REPO} target="_blank" rel="noreferrer">
-                      <GitHubMark />
-                      GitHub
-                    </a>
-                  </Button>
+          <Section className="overflow-hidden pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-18 lg:pb-20">
+            <div className="mx-auto flex max-w-container flex-col gap-8 lg:gap-12">
+              <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
+                <div className="flex flex-col items-start gap-5">
+                  <h1 className="max-w-xl text-[clamp(2.55rem,5.4vw,4.7rem)] leading-[1.04] font-semibold tracking-[-0.06em] text-balance">
+                    One drive for all your TeraBox accounts.
+                  </h1>
+                  <p className="max-w-md text-base text-pretty text-muted-foreground sm:text-lg">
+                    Browse every account together and download large files over parallel connections. Free, open source, and runs on your computer.
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    <Button asChild size="lg">
+                      <Link href="/dashboard">
+                        Open dashboard
+                        <ArrowRight />
+                      </Link>
+                    </Button>
+                    <Button asChild size="lg" variant="glow">
+                      <a href={REPO} target="_blank" rel="noreferrer">
+                        <GitHubMark />
+                        GitHub
+                      </a>
+                    </Button>
+                  </div>
                 </div>
-                <DashboardPreview />
+                <TowerFigure className="relative z-10 mx-auto w-full max-w-md lg:max-w-xl" />
               </div>
-            </div>
-          </Section>
-
-          {/* What it is built on. */}
-          <Section>
-            <div className="mx-auto flex max-w-container flex-col items-center gap-8 text-center">
-              <h2 className="text-base font-semibold sm:text-2xl">Built with the tools you already know</h2>
-              <ul className="flex flex-wrap items-center justify-center gap-8">
-                {[
-                  { image: NextJs, name: "Next.js", version: "16.4" },
-                  { image: ReactLogo, name: "React", version: "19.3" },
-                  { image: TypeScript, name: "TypeScript", version: "5" },
-                  { image: Tailwind, name: "Tailwind CSS", version: "4.3" },
-                  { image: ShadcnUi, name: "shadcn/ui" },
-                ].map(({ image: Mark, name, version }) => (
-                  <li key={name} className="flex items-center gap-2 text-sm font-medium">
-                    <Mark width={24} height={24} aria-hidden="true" className="opacity-70" />
-                    <span>{name}</span>
-                    {version && <span className="text-muted-foreground tabular-nums">{version}</span>}
-                  </li>
-                ))}
-              </ul>
+              <DashboardPreview />
             </div>
           </Section>
 
@@ -205,26 +170,31 @@ export default function Home() {
 
           {/* The measured numbers. */}
           <Section>
-            <div className="mx-auto max-w-240">
-              <Reveal as="dl" group className="grid grid-cols-2 gap-12 sm:grid-cols-4">
-                {STATS.map((stat) => (
-                  <RevealItem key={stat.label} className="flex flex-col items-start gap-3 text-left">
-                    <dt className="text-sm font-semibold text-muted-foreground">{stat.label}</dt>
-                    <dd className="flex items-baseline gap-2">
-                      <CountUp
-                        value={stat.value}
-                        className="bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl font-medium text-transparent tabular-nums sm:text-5xl md:text-6xl dark:to-primary"
-                      />
-                      <span className="text-xl font-semibold text-primary sm:text-2xl">{stat.suffix}</span>
-                    </dd>
-                    <dd className="text-sm font-semibold text-pretty text-muted-foreground">{stat.text}</dd>
-                  </RevealItem>
-                ))}
+            <div className="mx-auto grid max-w-container grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
+              <Reveal className="lg:col-span-7">
+                <ManifoldFigure className="mx-auto w-full max-w-xl lg:max-w-none" />
               </Reveal>
-              <p className="mt-12 text-sm text-muted-foreground">
-                Measured in December 2026 on two free accounts and a line that carries about 10 MB/s. TeraBox can change its
-                limits without notice.
-              </p>
+              <div className="lg:col-span-5">
+                <Reveal as="dl" group className="grid grid-cols-2 gap-x-8 gap-y-10">
+                  {STATS.map((stat) => (
+                    <RevealItem key={stat.label} className="flex flex-col items-start gap-2 text-left">
+                      <dt className="text-sm font-semibold text-muted-foreground">{stat.label}</dt>
+                      <dd className="flex items-baseline gap-2">
+                        <CountUp
+                          value={stat.value}
+                          className="bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl font-medium text-transparent tabular-nums sm:text-5xl dark:to-primary"
+                        />
+                        <span className="text-xl font-semibold text-primary">{stat.suffix}</span>
+                      </dd>
+                      <dd className="text-sm font-semibold text-pretty text-muted-foreground">{stat.text}</dd>
+                    </RevealItem>
+                  ))}
+                </Reveal>
+                <p className="mt-10 text-sm text-pretty text-muted-foreground">
+                  Measured in December 2026 on two free accounts and a line that carries about 10 MB/s. TeraBox can change its
+                  limits without notice.
+                </p>
+              </div>
             </div>
           </Section>
 
@@ -253,7 +223,7 @@ export default function Home() {
                 </ul>
               </Reveal>
               <Reveal className="lg:col-span-7">
-                <DownloadLanes />
+                <PiecesFigure className="mx-auto w-full max-w-md lg:max-w-lg" />
               </Reveal>
             </div>
             <Glow placement="bottom" className="opacity-60" />
@@ -269,7 +239,7 @@ export default function Home() {
                 </p>
               </Reveal>
               <Reveal as="ol" group className="grid w-full grid-cols-1 gap-8 lg:grid-cols-3">
-                {STEPS.map(({ step, text, command, notes }, index) => (
+                {STEPS.map(({ step, text, command }, index) => (
                   <RevealItem
                     as="li"
                     key={step}
@@ -287,15 +257,6 @@ export default function Home() {
                       <p className="text-sm text-muted-foreground">{text}</p>
                     </header>
                     <CopyCommand command={command} />
-                    <hr className="border-input" />
-                    <ul className="flex flex-col gap-2">
-                      {notes.map((note) => (
-                        <li key={note} className="flex items-center gap-2 text-sm">
-                          <CircleCheck className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          {note}
-                        </li>
-                      ))}
-                    </ul>
                   </RevealItem>
                 ))}
               </Reveal>

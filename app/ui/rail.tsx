@@ -2,10 +2,9 @@
 
 import { Suspense, use, useState, type ComponentProps } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, Braces, FolderOpen, House, LayoutGrid, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowDownToLine, Braces, ChevronDown, FolderOpen, House, LayoutGrid, MoreHorizontal, Plus, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -86,8 +85,8 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
-            {accounts.length > 0 && (
-              <SidebarMenu>
+            <SidebarMenu>
+              {accounts.length > 0 && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild tooltip="All accounts" isActive={browsing && place.scope === "all"}>
                     <a {...linkTo({})}>
@@ -97,17 +96,17 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                   </SidebarMenuButton>
                   <SidebarMenuBadge>{accounts.length}</SidebarMenuBadge>
                 </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
-                    <a {...linkTo({ downloads: true })}>
-                      <ArrowDownToLine />
-                      <span>Downloads</span>
-                    </a>
-                  </SidebarMenuButton>
-                  {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
-                </SidebarMenuItem>
-              </SidebarMenu>
-            )}
+              )}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
+                  <a {...linkTo({ downloads: true })}>
+                    <ArrowDownToLine />
+                    <span>Downloads</span>
+                  </a>
+                </SidebarMenuButton>
+                {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
+              </SidebarMenuItem>
+            </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
@@ -147,30 +146,60 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
       </SidebarContent>
 
       <SidebarFooter>
-        {accounts.length > 0 && <ExportCard />}
-        <p className="px-2 pb-1 text-xs text-muted-foreground">Sessions stay on this computer, in data/accounts.json.</p>
+        {accounts.length > 0 && <ExportPanel />}
       </SidebarFooter>
     </Sidebar>
   );
 }
 
-function ExportCard() {
+const EXPORT_PANEL_KEY = "terafuse:sidebar-export-expanded";
+
+function ExportPanel() {
   const { busy, save } = useExport("all", "/");
+  const [expanded, setExpanded] = useState(() => {
+    try {
+      return localStorage.getItem(EXPORT_PANEL_KEY) !== "false";
+    } catch {
+      return true;
+    }
+  });
+
+  function toggle() {
+    setExpanded(!expanded);
+    try {
+      localStorage.setItem(EXPORT_PANEL_KEY, String(!expanded));
+    } catch {
+      // The panel can still be collapsed for this visit.
+    }
+  }
+
   return (
-    <Card className="gap-3 py-4 shadow-none">
-      <CardHeader className="gap-1 px-4">
-        <span className="mb-2 flex size-8 items-center justify-center rounded-full bg-foreground text-background">
+    <section className="rounded-xl border border-sidebar-border bg-background">
+      <button
+        type="button"
+        className="flex w-full items-center gap-2.5 rounded-xl p-2.5 text-left text-sm font-medium outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring"
+        aria-expanded={expanded}
+        aria-controls="sidebar-export-panel"
+        onClick={toggle}
+      >
+        <span className="grid size-7 shrink-0 place-items-center rounded-md border bg-secondary text-link">
           <Braces className="size-4" aria-hidden="true" />
         </span>
-        <CardTitle className="text-sm">Export as JSON</CardTitle>
-        <CardDescription className="text-xs">Every folder and file from all accounts, with sizes.</CardDescription>
-      </CardHeader>
-      <CardContent className="px-4">
-        <Button size="sm" className="w-full" onClick={save} disabled={busy}>
+        <span className="flex-1">Export as JSON</span>
+        <ChevronDown
+          className="size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150"
+          style={{ transform: expanded ? "rotate(180deg)" : undefined }}
+          aria-hidden="true"
+        />
+      </button>
+      <div id="sidebar-export-panel" hidden={!expanded} className="space-y-2.5 px-3 pt-1 pb-3">
+        <p className="text-xs text-muted-foreground">Files and folders from all accounts, with sizes.</p>
+        <Button size="sm" variant="outline" className="w-full" onClick={save} disabled={busy}>
+          <ArrowDownToLine aria-hidden="true" />
           {busy ? "Reading folders…" : "Export everything"}
         </Button>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -183,7 +212,7 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
     const result = await send(`/api/accounts/${encodeURIComponent(account.id)}`, { method: "DELETE" });
     if (!result.ok) return result.error;
     if (current) go({});
-    toast.success(`${account.label} removed`, { description: "Its files are still in TeraBox." });
+    toast.success(`${account.label} disconnected`, { description: "Its files are still in TeraBox." });
     refresh();
   }
 
@@ -216,9 +245,9 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
             </a>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(true)}>
-            <Trash2 />
-            Remove from TeraFuse…
+          <DropdownMenuItem variant="destructive" className="whitespace-nowrap" onSelect={() => setRemoving(true)}>
+            <Unlink />
+            Disconnect
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -226,10 +255,10 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
       <Confirm
         open={removing}
         onOpenChange={setRemoving}
-        title={`Remove ${account.label}?`}
+        title={`Disconnect ${account.label}?`}
         description="TeraFuse forgets this account and its session. The files stay in TeraBox, and you can connect it again any time with a fresh cookie."
-        action="Remove account"
-        busyAction="Removing…"
+        action="Disconnect account"
+        busyAction="Disconnecting…"
         run={remove}
       />
     </SidebarMenuItem>

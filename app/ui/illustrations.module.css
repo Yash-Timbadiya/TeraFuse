@@ -1,0 +1,308 @@
+.drive,
+.connection {
+  --grid-ink: color-mix(in oklab, var(--foreground) 13%, transparent);
+  position: relative;
+  isolation: isolate;
+}
+
+.drive::before,
+.connection::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: radial-gradient(circle, var(--grid-ink) 1px, transparent 1.5px) center / 16px 16px;
+  mask-image: radial-gradient(ellipse, black 25%, transparent 74%);
+  content: "";
+}
+
+.drive {
+  display: grid;
+  grid-template-columns: minmax(0, 0.65fr) minmax(26px, 0.3fr) minmax(0, 1.25fr);
+  align-items: center;
+  min-height: 322px;
+  padding-inline: clamp(0px, 2.5vw, 32px);
+  font-size: 13px;
+}
+
+.sources {
+  display: grid;
+  gap: 12px;
+}
+
+.sources > div,
+.windowHeader,
+.windowBody > div,
+.driveStatus,
+.cookieRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sources > div {
+  min-height: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.drive svg,
+.connection svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.routes {
+  display: grid;
+  grid-template-rows: 59px 1px 59px;
+  container-type: inline-size;
+}
+
+.routes i {
+  position: relative;
+  border-width: 0;
+  border-color: var(--border);
+  border-style: solid;
+}
+
+.routes i:first-child {
+  border-width: 1px 1px 0 0;
+  border-top-right-radius: 18px;
+}
+
+.routes i:nth-child(2) {
+  border-top-width: 1px;
+}
+
+.routes i:last-child {
+  border-width: 0 1px 1px 0;
+  border-bottom-right-radius: 18px;
+}
+
+.routes i:nth-child(2)::after {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--link);
+  box-shadow: 0 0 12px var(--link);
+  opacity: 0;
+  content: "";
+}
+
+.window,
+.cookieWindow {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 18px 44px -30px color-mix(in oklab, var(--foreground) 40%, transparent), inset 0 1px 0 var(--grid-ink);
+}
+
+.window {
+  min-width: 0;
+}
+
+.windowHeader {
+  min-height: 45px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.windowHeader svg {
+  color: var(--link);
+}
+
+.windowBody {
+  display: grid;
+  gap: 3px;
+  padding: 9px;
+}
+
+.windowBody > div {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--muted-foreground);
+}
+
+.windowBody > div:first-child {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+.windowBody svg {
+  color: var(--link);
+}
+
+.driveStatus {
+  min-height: 40px;
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.driveStatus svg {
+  color: var(--link);
+}
+
+.connection {
+  display: grid;
+  min-height: 158px;
+  place-items: center;
+  padding: 12px 24px 19px 12px;
+  font-size: 12px;
+}
+
+.cookieWindow {
+  width: min(100%, 248px);
+}
+
+.cookieBody {
+  padding: 10px;
+}
+
+.cookieTab {
+  margin: 0 2px 8px;
+  color: var(--muted-foreground);
+}
+
+.cookieTab span {
+  margin-inline: 4px;
+  color: var(--muted-foreground);
+}
+
+.cookieRow {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in oklab, var(--link) 38%, var(--border));
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--link);
+}
+
+.cookieRow span {
+  color: var(--muted-foreground);
+  letter-spacing: 0.14em;
+}
+
+.cookieLock,
+.transferTile,
+.folder span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.cookieLock {
+  position: absolute;
+  bottom: 6px;
+  left: min(calc(50% + 84px), calc(100% - 46px));
+  width: 42px;
+  height: 42px;
+  background: var(--secondary);
+  color: var(--link);
+}
+
+.transfer {
+  display: flex;
+  width: min(218px, 100%);
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+}
+
+.transferLanes {
+  display: grid;
+  flex: 1;
+  gap: 9px;
+  mask-image: linear-gradient(to right, transparent, black 48%);
+}
+
+.transferLanes i {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+}
+
+.transferLanes i:nth-child(2) {
+  background: color-mix(in oklab, var(--link) 55%, var(--border));
+}
+
+.transferTile {
+  width: 58px;
+  height: 58px;
+  color: var(--link);
+  box-shadow: 0 10px 24px -17px var(--foreground);
+}
+
+.folder {
+  display: grid;
+  width: 114px;
+  height: 68px;
+  place-items: center;
+}
+
+.folder span {
+  grid-area: 1 / 1;
+  width: 48px;
+  height: 48px;
+  color: var(--muted-foreground);
+}
+
+.folder span:first-child {
+  transform: translate(-17px, -7px) rotate(-12deg);
+}
+
+.folder span:last-child {
+  transform: translate(14px, 5px) rotate(8deg);
+  background: var(--secondary);
+  color: var(--link);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sources > div {
+    animation: arrive 480ms var(--ease-out) both;
+  }
+
+  .sources > div:nth-child(2) { animation-delay: 90ms; }
+  .sources > div:nth-child(3) { animation-delay: 180ms; }
+  .routes i:nth-child(2)::after { animation: signal 640ms 320ms linear both; }
+  .windowHeader { animation: settle 440ms 570ms var(--ease-out) both; }
+  .windowBody > div { animation: arrive 450ms 680ms var(--ease-out) both; }
+  .windowBody > div:nth-child(2) { animation-delay: 760ms; }
+  .windowBody > div:nth-child(3) { animation-delay: 840ms; }
+  .driveStatus { animation: settle 420ms 1050ms var(--ease-out) both; }
+  .cookieLock { animation: arrive 240ms 70ms var(--ease-out) both; }
+  .transfer { animation: arrive 220ms var(--ease-out) both; }
+}
+
+@keyframes arrive {
+  from { opacity: 0.45; transform: translateX(-7px); }
+}
+
+@keyframes settle {
+  from { opacity: 0.5; }
+}
+
+@keyframes signal {
+  0% { transform: translateX(0); opacity: 0; }
+  22%, 78% { opacity: 1; }
+  100% { transform: translateX(100cqw); opacity: 0; }
+}
+
+@media (max-width: 420px) {
+  .drive { min-height: 240px; font-size: 11px; }
+  .sources > div { padding-inline: 6px; gap: 5px; }
+  .sources svg { width: 13px; height: 13px; }
+  .windowBody > div { gap: 5px; }
+}

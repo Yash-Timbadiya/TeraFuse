@@ -1,0 +1,126 @@
+/*
+ * Isometric figure styles, from the Anatomy kit (MIT, see ./LICENSE):
+ * https://github.com/wheresryan22/anatomy
+ *
+ * The rules are the kit's own. The tokens are TeraFuse's: paper is the page
+ * colour, so fills hide what is behind them without showing as patches, and
+ * the one lit accent is the action blue. Light is the default; `.dark` on
+ * <html> (app/ui/theme-toggle.tsx) switches the set.
+ */
+.iso {
+  --anatomy-text: var(--muted-foreground);
+  --anatomy-strong: var(--foreground);
+  --anatomy-muted: var(--muted-foreground);
+  --anatomy-face: #ffffff;
+  --anatomy-top: #ffffff;
+  --anatomy-shade-0: #d8d9e0;
+  --anatomy-shade-1: #e2e3e9;
+  --anatomy-shade-2: #ebecf0;
+  --anatomy-shade-3: #f3f3f6;
+  --anatomy-lit: var(--primary);
+  --anatomy-lit-top: color-mix(in oklab, var(--anatomy-lit) 7%, #ffffff);
+  --anatomy-lit-shade: color-mix(in oklab, var(--anatomy-lit) 14%, #ffffff);
+  --anatomy-hi: #27272a;
+  --anatomy-mid: #7b7b85;
+  --anatomy-lo: #a9a9b2;
+  --anatomy-faint: #d0d0d6;
+  --anatomy-halo: #71717a;
+  --anatomy-halo-opacity: 0.26;
+  --anatomy-dot: #3f3f46;
+  --anatomy-red: #e5484d;
+  --anatomy-green: #30a46c;
+  --anatomy-blue: #3e63dd;
+  --anatomy-weight: 0.6px;
+  --anatomy-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --anatomy-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.dark .iso {
+  --anatomy-face: #232326;
+  --anatomy-top: #26262a;
+  --anatomy-shade-0: #121214;
+  --anatomy-shade-1: #151517;
+  --anatomy-shade-2: #19191c;
+  --anatomy-shade-3: #1d1d20;
+  --anatomy-lit: var(--link);
+  --anatomy-lit-top: color-mix(in oklab, var(--anatomy-lit) 26%, var(--background));
+  --anatomy-lit-shade: color-mix(in oklab, var(--anatomy-lit) 16%, var(--background));
+  --anatomy-hi: #d4d4d8;
+  --anatomy-mid: #76767f;
+  --anatomy-lo: #4b4b53;
+  --anatomy-faint: #303036;
+  --anatomy-halo: #000000;
+  --anatomy-halo-opacity: 0.6;
+  --anatomy-dot: #e4e4e7;
+  --anatomy-red: #ff6b6b;
+  --anatomy-green: #6be0a0;
+  --anatomy-blue: #6b9bff;
+}
+
+.iso-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.iso-svg path, .iso-svg circle { vector-effect: non-scaling-stroke; }
+.iso-fill { fill: var(--anatomy-paper); stroke: none; }
+.iso-solid[data-lit] > .iso-fill { fill: var(--anatomy-face); }
+.iso-shade, .iso-top { stroke: none; }
+.iso-shade[data-shade="0"] { fill: var(--anatomy-shade-0); }
+.iso-shade[data-shade="1"] { fill: var(--anatomy-shade-1); }
+.iso-shade[data-shade="2"] { fill: var(--anatomy-shade-2); }
+.iso-shade[data-shade="3"] { fill: var(--anatomy-shade-3); }
+.iso-top { fill: var(--anatomy-top); }
+.iso-solid[data-lit] > .iso-top { fill: var(--anatomy-lit-top); }
+.iso-solid[data-lit] > .iso-shade { fill: var(--anatomy-lit-shade); }
+.iso-solid[data-lit] > .iso-edge { stroke: var(--anatomy-lit); }
+.iso-halo { fill: var(--anatomy-halo); stroke: none; filter: blur(9px); opacity: var(--anatomy-halo-opacity); transform: translateY(3px); }
+.iso-line { fill: none; stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); stroke-linecap: round; stroke-linejoin: round; }
+.iso-line[data-tone="hi"] { stroke: var(--anatomy-hi); }
+.iso-line[data-tone="mid"] { stroke: var(--anatomy-mid); }
+.iso-line[data-tone="lo"] { stroke: var(--anatomy-lo); }
+.iso-line[data-tone="faint"] { stroke: var(--anatomy-faint); }
+.iso-line[data-tone="lit"] { stroke: var(--anatomy-lit); }
+.iso-line[data-tone="red"] { stroke: var(--anatomy-red); }
+.iso-line[data-tone="green"] { stroke: var(--anatomy-green); }
+.iso-line[data-tone="blue"] { stroke: var(--anatomy-blue); }
+.iso-line[data-dotted] { stroke-dasharray: 0.01 3.5; stroke-width: 1; }
+.iso-line[data-dashed] { stroke-dasharray: 3 3; }
+.iso-line[data-flow] { stroke-dasharray: 2 6; animation: iso-flow 1600ms linear infinite; }
+.iso-wire-end { fill: var(--anatomy-paper); stroke: var(--anatomy-lo); stroke-width: var(--anatomy-weight); }
+.iso-wire[data-tone="hi"] .iso-wire-end { stroke: var(--anatomy-hi); }
+.iso-wire[data-tone="mid"] .iso-wire-end { stroke: var(--anatomy-mid); }
+.iso-wire[data-tone="faint"] .iso-wire-end { stroke: var(--anatomy-faint); }
+.iso-wire[data-tone="lit"] .iso-wire-end { stroke: var(--anatomy-lit); }
+.iso-dots circle { fill: var(--anatomy-dot); stroke: none; opacity: 0.32; }
+.iso-dots[data-tone="hi"] circle { opacity: 0.85; }
+.iso-dots[data-tone="mid"] circle { opacity: 0.45; }
+.iso-dots[data-tone="lo"] circle { opacity: 0.22; }
+.iso-dots[data-tone="faint"] circle { opacity: 0.12; }
+.iso-face-text { fill: var(--anatomy-mid); font-family: var(--anatomy-mono); letter-spacing: 0.04em; }
+.iso-face-text[data-tone="hi"] { fill: var(--anatomy-hi); }
+.iso-face-text[data-tone="lo"] { fill: var(--anatomy-lo); }
+.iso-face-text[data-tone="faint"] { fill: var(--anatomy-faint); }
+
+@keyframes iso-flow { to { stroke-dashoffset: -32; } }
+@keyframes iso-pulse { 0%, 100% { opacity: 0.18; } 12% { opacity: 1; } 40% { opacity: 0.18; } }
+.iso-dots circle[data-pulse] { animation: iso-pulse 1600ms steps(1, end) infinite; animation-delay: var(--pulse-at, 0ms); }
+
+/*
+ * A figure stands straight on the page, with no card round it: its paper is
+ * the page colour, and one short line under it says what it shows.
+ */
+.iso { --anatomy-paper: var(--background); }
+.iso-readout {
+  margin-top: 4px;
+  color: var(--anatomy-muted);
+  font-family: var(--anatomy-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What every live figure shares: it is a control, and it shows when it has focus. */
+.iso-live { border-radius: 10px; touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; cursor: pointer; }
+.iso-live:focus-visible { outline: 1px solid var(--anatomy-muted); outline-offset: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .iso-line[data-flow], .iso-dots circle[data-pulse] { animation: none; }
+}

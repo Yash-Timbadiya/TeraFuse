@@ -61,7 +61,7 @@ export function Browser({ place }: { place: Place }) {
               {atRoot
                 ? scopeAccount
                   ? `One account, on ${scopeAccount.host}`
-                  : `${formatCount(accounts.length, "account")} shown as one drive, merged by folder`
+                  : `${formatCount(accounts.length, "account")} in one drive`
                 : parentOf(place.dir) === "/"
                   ? `In the top level of ${scopeLabel}`
                   : `In ${parentOf(place.dir)}`}
@@ -91,28 +91,18 @@ export function Browser({ place }: { place: Place }) {
       </div>
 
       {!place.q && (
-        <>
-          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @5xl/main:grid-cols-4">
-            <Suspense fallback={<CardWait />}>
-              <FreeSpaceCard />
-            </Suspense>
-            <Suspense fallback={<CardWait />}>
-              <UsedCard />
-            </Suspense>
-            <Suspense key={url} fallback={<CardWait />}>
-              <FolderCard url={url} place={place} />
-            </Suspense>
-            <DownloadsCard />
-          </div>
-          <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <Suspense fallback={<CardWait chart />}>
-              <SpaceChart />
-            </Suspense>
-            <Suspense key={url} fallback={<CardWait chart />}>
-              <FolderChart url={url} place={place} />
-            </Suspense>
-          </div>
-        </>
+        <div role="group" aria-label="Drive summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs @3xl/main:grid-cols-4">
+          <Suspense fallback={<CardWait />}>
+            <FreeSpaceCard />
+          </Suspense>
+          <Suspense fallback={<CardWait />}>
+            <UsedCard />
+          </Suspense>
+          <Suspense key={url} fallback={<CardWait />}>
+            <FolderCard url={url} place={place} />
+          </Suspense>
+          <DownloadsCard />
+        </div>
       )}
 
       <ActionBar place={place} />
@@ -120,6 +110,17 @@ export function Browser({ place }: { place: Place }) {
       <Suspense key={url} fallback={<TableWait />}>
         <Ledger url={url} place={place} />
       </Suspense>
+
+      {!place.q && (
+        <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Suspense fallback={<CardWait chart />}>
+            <SpaceChart />
+          </Suspense>
+          <Suspense key={url} fallback={<CardWait chart />}>
+            <FolderChart url={url} place={place} />
+          </Suspense>
+        </div>
+      )}
     </>
   );
 }

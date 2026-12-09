@@ -327,7 +327,7 @@ class Downloads {
     if (input.folder !== undefined) {
       const folder = typeof input.folder === "string" ? input.folder.trim().replace(/^"|"$/g, "") : "";
       if (!path.isAbsolute(folder)) {
-        throw new DownloadsError("Give the folder's full path, such as D:\\Downloads\\TeraBox.");
+        throw new DownloadsError("Give the folder's full path on this computer.");
       }
       try {
         await fs.mkdir(folder, { recursive: true });
