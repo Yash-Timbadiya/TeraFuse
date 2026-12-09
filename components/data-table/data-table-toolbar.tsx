@@ -161,7 +161,7 @@ function DataTableToolbarFilter<TData extends RowData>({
     }
 
     case "date":
-      return <DataTableDateFilter column={column} title={title} multiple />;
+      return <DataTableDateFilter column={column} title={title} />;
 
     case "select":
       return (

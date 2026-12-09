@@ -277,7 +277,7 @@ export function FileTable({ rows, place, truncated }: { rows: Row[]; place: Plac
             const active = Array.isArray(value) && value.length === 1 ? String(value[0]) : "all";
             return (
               <Tabs value={active} onValueChange={(next) => kindColumn?.setFilterValue(next === "all" ? undefined : [next])}>
-                <div className="overflow-x-auto">
+                <div className="no-scrollbar overflow-x-auto overflow-y-hidden p-px">
                   <TabsList aria-label="File type">
                     <TabsTrigger value="all">
                       All <span className="text-xs text-muted-foreground tabular-nums">{rows.length}</span>

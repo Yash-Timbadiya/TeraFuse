@@ -252,3 +252,50 @@
   @apply border-border/70 dark:border-white/10;
   border-width: 0 0 1px;
 }
+
+/* Keeps a strip scrollable by touch, wheel and keyboard without drawing a scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * Fades the top and bottom of a scrolling list instead of drawing a scrollbar.
+ * The fades follow the scroll position through a scroll-driven animation; where
+ * that is unsupported the list simply has no fade.
+ */
+@property --fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 40px;
+}
+@keyframes fade-top-in {
+  to {
+    --fade-top: 40px;
+  }
+}
+@keyframes fade-bottom-out {
+  to {
+    --fade-bottom: 0px;
+  }
+}
+@utility scroll-fade-y {
+  @supports (animation-timeline: scroll()) {
+    mask-image:
+      linear-gradient(to bottom, transparent, black var(--fade-top), black calc(100% - var(--fade-bottom)), transparent);
+    animation-name: fade-top-in, fade-bottom-out;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(self), scroll(self);
+    animation-range:
+      0 2rem,
+      calc(100% - 2rem) 100%;
+  }
+}
