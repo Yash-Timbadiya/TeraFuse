@@ -3,6 +3,7 @@
 import { Fragment, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** A shell command with a button that copies it. Says "Copied" for a moment instead of a toast. */
 export function CopyCommand({ command }: { command: string }) {
@@ -33,11 +34,23 @@ export function CopyCommand({ command }: { command: string }) {
       <Button
         size="icon-sm"
         variant="ghost"
-        className="shrink-0 text-muted-foreground"
+        className="relative shrink-0 text-muted-foreground"
         onClick={copy}
         aria-label={copied ? "Copied" : `Copy “${command}”`}
       >
-        {copied ? <Check /> : <Copy />}
+        {/* Both icons stay mounted and trade places, so the swap can be interrupted and never pops. */}
+        <Copy
+          className={cn(
+            "transition-[opacity,scale,filter] duration-200 ease-(--ease-out)",
+            copied && "scale-50 opacity-0 blur-[2px]",
+          )}
+        />
+        <Check
+          className={cn(
+            "absolute text-success transition-[opacity,scale,filter] duration-200 ease-(--ease-out)",
+            !copied && "scale-50 opacity-0 blur-[2px]",
+          )}
+        />
       </Button>
       <span className="sr-only" role="status">
         {copied ? "Copied" : ""}

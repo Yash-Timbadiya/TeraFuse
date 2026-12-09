@@ -1,27 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowDownToLine,
-  ArrowRight,
-  Braces,
-  CircleCheck,
-  FolderInput,
-  FolderTree,
-  Gauge,
-  Keyboard,
-  Lock,
-  Pencil,
-  RotateCcw,
-  Search,
-} from "lucide-react";
+import { ArrowRight, CircleCheck, FolderInput, Gauge, Lock, RotateCcw } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import overviewDark from "@/public/screenshots/overview-dark.png";
-import overviewLight from "@/public/screenshots/overview-light.png";
+import { DashboardPreview } from "./_landing/dashboard-preview";
 import { CopyCommand } from "./_landing/copy-command";
 import { DownloadLanes } from "./_landing/download-lanes";
+import { FeatureBento } from "./_landing/feature-bento";
+import { CountUp, MotionRoot, Reveal, RevealItem } from "./_landing/motion";
 import NextJs from "./_landing/logos/nextjs";
 import ReactLogo from "./_landing/logos/react";
 import ShadcnUi from "./_landing/logos/shadcn-ui";
@@ -29,7 +17,7 @@ import Tailwind from "./_landing/logos/tailwind";
 import TypeScript from "./_landing/logos/typescript";
 import { Navbar } from "./_landing/navbar";
 import { REPO } from "./_landing/site";
-import { Glow, Item, ItemDescription, ItemTitle, LayoutLines, Mockup, MockupFrame, Section, Shot } from "./_landing/parts";
+import { Glow, Section } from "./_landing/parts";
 import { GitHubMark } from "./ui/github-mark";
 import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
@@ -40,23 +28,12 @@ export const metadata: Metadata = {
     "A self-hosted dashboard that shows several TeraBox accounts as one drive and downloads big files over many connections at once.",
 };
 
-const FEATURES = [
-  { icon: FolderTree, title: "One drive", text: "Every account in one list. Folders with the same path merge into one row." },
-  { icon: Search, title: "Search them all", text: "Find a file by name in one account or in every account at once." },
-  { icon: Gauge, title: "Space at a glance", text: "Free space per account and added up, and what the open folder holds." },
-  { icon: ArrowDownToLine, title: "Parallel downloads", text: "Each file over 1 to 100 connections, spread across TeraBox's servers." },
-  { icon: RotateCcw, title: "Pause and resume", text: "Downloads keep what they have, and carry on after a restart." },
-  { icon: Pencil, title: "Tidy up", text: "New folder, rename, move, copy and delete, from the row you are on." },
-  { icon: Braces, title: "Export as JSON", text: "Any folder tree with sizes, from the page or a local endpoint." },
-  { icon: Keyboard, title: "Keyboard first", text: "Ctrl K searches files and jumps to any account or page." },
-];
-
 /** Every figure here is from the README's measured test, December 2026, on two free accounts. */
 const STATS = [
-  { label: "in a browser", value: "30", suffix: "KB/s", text: "the limit TeraBox sets for a free account" },
-  { label: "per connection", value: "1", suffix: "MB/s", text: "about what the phone app's links allow" },
-  { label: "measured", value: "9", suffix: "MB/s", text: "a 647 MB file over 16 connections" },
-  { label: "done in", value: "71", suffix: "s", text: "the same file took over three hours before" },
+  { label: "in a browser", value: 30, suffix: "KB/s", text: "the limit TeraBox sets for a free account" },
+  { label: "per connection", value: 1, suffix: "MB/s", text: "about what the phone app's links allow" },
+  { label: "measured", value: 9, suffix: "MB/s", text: "a 647 MB file over 16 connections" },
+  { label: "done in", value: 71, suffix: "s", text: "the same file took over three hours before" },
 ];
 
 const STEPS = [
@@ -110,30 +87,30 @@ const QUESTIONS = [
 export default function Home() {
   return (
     <TooltipProvider delayDuration={400}>
+      <MotionRoot>
       <div className="min-h-dvh w-full bg-background text-foreground">
-        <LayoutLines />
         <Navbar />
 
         <main>
           {/* Hero: the claim, two ways in, and the real dashboard under a soft light. */}
-          <Section className="overflow-hidden pt-10 pb-0 fade-bottom sm:pt-16 sm:pb-0 md:pt-20 md:pb-0">
+          <Section className="overflow-hidden pt-10 pb-12 sm:pt-16 sm:pb-16 md:pt-20 md:pb-20">
             <div className="mx-auto flex max-w-container flex-col gap-12 sm:gap-24">
-              <div className="flex flex-col items-center gap-6 text-center sm:gap-10">
-                <Badge variant="outline" className="animate-appear gap-2 rounded-full px-3 py-1 text-xs font-medium opacity-0">
+              <div className="flex flex-col items-center gap-5 text-center sm:gap-7">
+                <Badge variant="outline" className="max-w-full flex-wrap motion-safe:animate-appear gap-x-2 gap-y-1 rounded-full px-3 py-1 text-xs font-medium">
                   <span className="text-muted-foreground">Free, open source, runs on your computer</span>
                   <a href={REPO} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-foreground">
                     Read the code
                     <ArrowRight className="size-3" />
                   </a>
                 </Badge>
-                <h1 className="relative z-10 inline-block max-w-5xl animate-appear bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl leading-tight font-semibold tracking-tight text-balance text-transparent opacity-0 sm:text-6xl sm:leading-tight md:text-7xl md:leading-[1.1] dark:to-muted-foreground">
+                <h1 className="relative z-10 inline-block max-w-5xl motion-safe:animate-appear bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl leading-tight font-semibold tracking-tight text-balance text-transparent motion-safe:[animation-delay:50ms] sm:text-6xl sm:leading-tight md:text-7xl md:leading-[1.1] dark:to-muted-foreground">
                   Every TeraBox account, one fast drive
                 </h1>
-                <p className="relative z-10 max-w-185 animate-appear text-base font-medium text-balance text-muted-foreground opacity-0 delay-100 sm:text-xl">
+                <p className="relative z-10 max-w-185 motion-safe:animate-appear text-base font-medium text-balance text-muted-foreground motion-safe:[animation-delay:110ms] sm:text-xl">
                   TeraFuse merges the files of several TeraBox accounts into one list and downloads big files over many
                   connections at once, at the full speed of your line.
                 </p>
-                <div className="relative z-10 flex animate-appear flex-wrap justify-center gap-4 opacity-0 delay-200">
+                <div className="relative z-10 flex motion-safe:animate-appear flex-wrap justify-center gap-4 motion-safe:[animation-delay:160ms]">
                   <Button asChild size="lg">
                     <Link href="/dashboard">
                       Open dashboard
@@ -147,24 +124,7 @@ export default function Home() {
                     </a>
                   </Button>
                 </div>
-                <div className="relative w-full pt-12">
-                  {/* Above the frame, so it never covers the screenshot's own controls. */}
-                  <Badge variant="outline" className="absolute top-3 right-2 z-20 animate-appear rounded-full text-muted-foreground opacity-0 delay-300">
-                    Demo data
-                  </Badge>
-                  <MockupFrame className="animate-appear opacity-0 delay-300">
-                    <Mockup className="max-h-[720px] w-full bg-background/90">
-                      <Shot
-                        light={overviewLight}
-                        dark={overviewDark}
-                        alt="The TeraFuse dashboard with demo data: four accounts shown as one drive, with free space, space per account and the file list."
-                        preload
-                        className="h-auto"
-                      />
-                    </Mockup>
-                  </MockupFrame>
-                  <Glow className="animate-appear-zoom opacity-0 delay-500" />
-                </div>
+                <DashboardPreview />
               </div>
             </div>
           </Section>
@@ -193,41 +153,34 @@ export default function Home() {
 
           {/* Everything it does, at a glance. */}
           <Section id="features" className="scroll-mt-16">
-            <div className="mx-auto flex max-w-container flex-col items-center gap-6 sm:gap-20">
-              <h2 className="max-w-xl text-center text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl sm:leading-tight">
-                Stop logging in and out to find a file
-              </h2>
-              <div className="grid auto-rows-fr grid-cols-1 gap-0 min-[400px]:grid-cols-2 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                {FEATURES.map(({ icon: Icon, title, text }) => (
-                  <Item key={title}>
-                    <ItemTitle>
-                      <Icon className="size-5 shrink-0 stroke-[1.5] text-muted-foreground" aria-hidden="true" />
-                      {title}
-                    </ItemTitle>
-                    <ItemDescription>{text}</ItemDescription>
-                  </Item>
-                ))}
-              </div>
+            <div className="mx-auto max-w-6xl">
+              <Reveal>
+                <h2 className="mb-8 max-w-2xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:mb-12 sm:text-5xl">
+                  Stop logging in and out to find a file
+                </h2>
+              </Reveal>
+              <FeatureBento />
             </div>
           </Section>
 
           {/* The measured numbers. */}
           <Section>
             <div className="mx-auto max-w-240">
-              <dl className="grid grid-cols-2 gap-12 sm:grid-cols-4">
+              <Reveal as="dl" group className="grid grid-cols-2 gap-12 sm:grid-cols-4">
                 {STATS.map((stat) => (
-                  <div key={stat.label} className="flex flex-col items-start gap-3 text-left">
+                  <RevealItem key={stat.label} className="flex flex-col items-start gap-3 text-left">
                     <dt className="text-sm font-semibold text-muted-foreground">{stat.label}</dt>
                     <dd className="flex items-baseline gap-2">
-                      <span className="bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl font-medium text-transparent tabular-nums sm:text-5xl md:text-6xl dark:to-primary">
-                        {stat.value}
-                      </span>
+                      <CountUp
+                        value={stat.value}
+                        className="bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl font-medium text-transparent tabular-nums sm:text-5xl md:text-6xl dark:to-primary"
+                      />
                       <span className="text-xl font-semibold text-primary sm:text-2xl">{stat.suffix}</span>
                     </dd>
                     <dd className="text-sm font-semibold text-pretty text-muted-foreground">{stat.text}</dd>
-                  </div>
+                  </RevealItem>
                 ))}
-              </dl>
+              </Reveal>
               <p className="mt-12 text-sm text-muted-foreground">
                 Measured in December 2026 on two free accounts and a line that carries about 10 MB/s. TeraBox can change its
                 limits without notice.
@@ -238,7 +191,7 @@ export default function Home() {
           {/* How the speed is made, acted out. */}
           <Section id="downloads" className="relative scroll-mt-16 overflow-hidden">
             <div className="relative z-10 mx-auto grid max-w-container grid-cols-1 items-center gap-12 lg:grid-cols-12">
-              <div className="flex flex-col gap-6 lg:col-span-5">
+              <Reveal className="flex flex-col gap-6 lg:col-span-5">
                 <h2 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl sm:leading-tight">
                   Sixteen connections at a time
                 </h2>
@@ -258,10 +211,10 @@ export default function Home() {
                     </li>
                   ))}
                 </ul>
-              </div>
-              <div className="lg:col-span-7">
+              </Reveal>
+              <Reveal className="lg:col-span-7">
                 <DownloadLanes />
-              </div>
+              </Reveal>
             </div>
             <Glow placement="bottom" className="opacity-60" />
           </Section>
@@ -269,15 +222,16 @@ export default function Home() {
           {/* Setup, in the shape of pricing columns. */}
           <Section id="setup" className="scroll-mt-16">
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-12">
-              <div className="flex flex-col items-center gap-4 px-4 text-center sm:gap-8">
+              <Reveal className="flex flex-col items-center gap-4 px-4 text-center sm:gap-8">
                 <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Running in a minute</h2>
                 <p className="max-w-150 text-base font-medium text-muted-foreground sm:text-xl">
                   Three commands, then paste a cookie. No sign-up, no server, nothing to pay.
                 </p>
-              </div>
-              <ol className="grid w-full grid-cols-1 gap-8 lg:grid-cols-3">
+              </Reveal>
+              <Reveal as="ol" group className="grid w-full grid-cols-1 gap-8 lg:grid-cols-3">
                 {STEPS.map(({ step, text, command, notes }, index) => (
-                  <li
+                  <RevealItem
+                    as="li"
                     key={step}
                     className="relative flex min-w-0 flex-col gap-6 overflow-hidden rounded-2xl p-6 glass-2 sm:p-8 dark:shadow-xl"
                   >
@@ -302,16 +256,18 @@ export default function Home() {
                         </li>
                       ))}
                     </ul>
-                  </li>
+                  </RevealItem>
                 ))}
-              </ol>
+              </Reveal>
             </div>
           </Section>
 
           {/* Questions a careful self-hoster asks first. */}
           <Section id="faq" className="scroll-mt-16">
             <div className="mx-auto flex max-w-container flex-col items-center gap-8">
-              <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-5xl">Questions and answers</h2>
+              <Reveal>
+                <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-5xl">Questions and answers</h2>
+              </Reveal>
               <Accordion type="single" collapsible className="w-full max-w-200">
                 {QUESTIONS.map(({ q, a }) => (
                   <AccordionItem key={q} value={q}>
@@ -327,10 +283,14 @@ export default function Home() {
 
           {/* Closing call, with the light rising on hover. */}
           <Section className="group relative overflow-hidden">
-            <div className="relative z-10 mx-auto flex max-w-container flex-col items-center gap-6 text-center sm:gap-8">
-              <h2 className="max-w-160 text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Open your drive</h2>
-              <p className="text-muted-foreground">Already running? Your accounts are one click away.</p>
-              <div className="flex flex-wrap justify-center gap-4">
+            <Reveal group className="relative z-10 mx-auto flex max-w-container flex-col items-center gap-6 text-center sm:gap-8">
+              <RevealItem>
+                <h2 className="max-w-160 text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Open your drive</h2>
+              </RevealItem>
+              <RevealItem>
+                <p className="text-muted-foreground">Already running? Your accounts are one click away.</p>
+              </RevealItem>
+              <RevealItem className="flex flex-wrap justify-center gap-4">
                 <Button asChild size="lg">
                   <Link href="/dashboard">
                     Open dashboard
@@ -340,15 +300,15 @@ export default function Home() {
                 <Button asChild size="lg" variant="glow">
                   <a href="#setup">How to install</a>
                 </Button>
-              </div>
-            </div>
+              </RevealItem>
+            </Reveal>
             <div className="absolute inset-0 translate-y-4 opacity-80 transition-[translate,opacity] duration-500 ease-(--ease-out) group-hover:-translate-y-8 group-hover:opacity-100">
               <Glow placement="bottom" />
             </div>
           </Section>
         </main>
 
-        <footer className="w-full bg-background px-4">
+        <footer className="w-full bg-background landing-gutter">
           <div className="mx-auto max-w-container pt-12 pb-4">
             <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:grid-cols-4">
               <div className="col-span-2 flex flex-col gap-3 sm:col-span-3 md:col-span-1">
@@ -413,6 +373,7 @@ export default function Home() {
           </div>
         </footer>
       </div>
+      </MotionRoot>
     </TooltipProvider>
   );
 }

@@ -1,23 +1,14 @@
 /*
  * Building blocks for the home page, adapted from the Launch UI template
  * (MIT, Mikolaj Dobrucki, https://github.com/launch-ui/launch-ui): sections
- * divided by hairlines, a soft glow, a framed mockup, and feature items.
+ * divided by hairlines, a soft glow, and a framed mockup.
  */
 import Image, { type StaticImageData } from "next/image";
 import { cn } from "@/lib/utils";
 
 /** A page band: generous vertical padding and a hairline under it. */
 export function Section({ className, ...props }: React.ComponentProps<"section">) {
-  return <section className={cn("line-b px-4 py-12 sm:py-24 md:py-32", className)} {...props} />;
-}
-
-/** Dashed guides at the container's edges, fixed behind the page. */
-export function LayoutLines() {
-  return (
-    <div className="pointer-events-none fixed inset-0" aria-hidden="true">
-      <div className="mx-auto h-full max-w-container border-dashed line-y" />
-    </div>
-  );
+  return <section className={cn("line-b landing-gutter py-14 sm:py-20 lg:py-24", className)} {...props} />;
 }
 
 /** Two soft radial lights in the action blue. Decoration only. */
@@ -69,16 +60,4 @@ export function Shot({
       <Image src={dark} alt={alt} sizes={sizes} loading={preload ? "eager" : undefined} className={cn("hidden w-full dark:block", className)} />
     </>
   );
-}
-
-export function Item({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex flex-col gap-4 p-4 text-foreground", className)} {...props} />;
-}
-
-export function ItemTitle({ className, ...props }: React.ComponentProps<"h3">) {
-  return <h3 className={cn("flex items-center gap-2 text-sm leading-none font-semibold tracking-tight sm:text-base", className)} {...props} />;
-}
-
-export function ItemDescription({ className, ...props }: React.ComponentProps<"p">) {
-  return <p className={cn("max-w-60 text-sm text-balance text-muted-foreground", className)} {...props} />;
 }

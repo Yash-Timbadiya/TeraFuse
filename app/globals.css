@@ -54,22 +54,40 @@
   --spacing-container: 1280px;
   --color-glow: var(--glow);
   --color-glow-soft: var(--glow-soft);
-  --animate-appear: appear 0.6s forwards var(--ease-out);
+  --animate-appear: appear 300ms both var(--ease-out);
   --animate-appear-zoom: appear-zoom 0.6s forwards var(--ease-out);
+  /* The hero's product shot: a longer, deeper arrival than the text above it. */
+  --animate-rise: rise 900ms both var(--ease-out);
+  /* A pulse travelling down a wire (a 12-unit dash on a path 100 units long). */
+  --animate-flow: flow 2.7s linear infinite;
+
+  @keyframes rise {
+    0% {
+      opacity: 0;
+      transform: translateY(32px) scale(0.98);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+  @keyframes flow {
+    0% {
+      stroke-dashoffset: 12;
+    }
+    100% {
+      stroke-dashoffset: -100;
+    }
+  }
 
   @keyframes appear {
     0% {
       opacity: 0;
-      transform: translateY(1rem);
-      filter: blur(0.5rem);
-    }
-    50% {
-      filter: blur(0);
+      transform: translateY(8px);
     }
     100% {
       opacity: 1;
       transform: translateY(0);
-      filter: blur(0);
     }
   }
   @keyframes appear-zoom {
@@ -243,10 +261,8 @@
   mask-image: linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%);
 }
 
-/* Dashed guides at the container's edges, and hairlines between sections. */
-@utility line-y {
-  @apply border-border/70 dark:border-white/10;
-  border-width: 0 1px;
+@utility landing-gutter {
+  padding-inline: clamp(1.25rem, 5vw, 4.5rem);
 }
 @utility line-b {
   @apply border-border/70 dark:border-white/10;

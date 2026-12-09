@@ -23,7 +23,7 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 -mb-4 px-4 pb-4">
+    <header className="sticky top-0 z-50 -mb-4 landing-gutter pb-4">
       <div className="absolute left-0 h-24 w-full bg-background/15 backdrop-blur-lg fade-bottom" aria-hidden="true" />
       <nav className="relative mx-auto flex max-w-container items-center justify-between gap-4 py-4" aria-label="Main">
         <div className="flex items-center gap-8">
@@ -31,7 +31,7 @@ export function Navbar() {
             <Logo className="h-6 w-auto text-brand" />
             TeraFuse
           </Link>
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center gap-1 lg:flex">
             {LINKS.map((link) => (
               <li key={link.href}>
                 <a
@@ -59,7 +59,7 @@ export function Navbar() {
           </Button>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open the menu">
+              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open the menu">
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
