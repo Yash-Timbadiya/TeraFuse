@@ -12,10 +12,10 @@ import { ThemeToggle } from "../ui/theme-toggle";
 import { REPO } from "./site";
 
 const LINKS = [
-  { text: "Features", href: "#features" },
-  { text: "Downloads", href: "#downloads" },
-  { text: "Setup", href: "#setup" },
-  { text: "Questions", href: "#faq" },
+  { text: "Features", href: "/#features" },
+  { text: "Downloads", href: "/#downloads" },
+  { text: "Setup", href: "/#setup" },
+  { text: "Questions", href: "/#faq" },
 ];
 
 /** Sticky, see-through bar that blurs the page under it, after Launch UI's navbar. */

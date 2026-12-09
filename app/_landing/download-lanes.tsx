@@ -4,12 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { CircleCheck, Film, Pause, Play, RotateCcw } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { formatBytes, formatDuration, formatSpeed } from "../client/format";
 
 const SIZE = 647 * 1024 ** 2;
 const SECONDS = 71;
 const PLAYBACK = 5;
 const LANES = 16;
+/** What the same file got in a browser tab before (README): 55 KB/s. */
+const BROWSER = 55 * 1024;
 /** Where the run stands before the clock starts: on the server, at first paint, and for reduced motion. */
 const START = SECONDS * 0.55;
 
@@ -110,56 +113,71 @@ export function DownloadLanes() {
   const received = Math.min(t / SECONDS, 1) * SIZE;
   const speed = SIZE / SECONDS;
   const left = done ? 0 : (SIZE - received) / speed;
+  const browser = Math.min(t, SECONDS) * BROWSER;
 
   return (
     <figure
       ref={figure}
       className="relative rounded-2xl border bg-card p-5 shadow-md sm:p-7"
-      aria-label="A download split over 16 connections, replayed five times faster"
+      aria-label="A 647 MB download split into 16 pieces, one connection each, replayed five times faster"
     >
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" data-kind="video">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted" data-kind="video">
           <Film className="size-5 text-(--k)" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.25rem)]">
+        <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">showreel-2026-master.mkv</p>
           <p className="text-sm text-muted-foreground tabular-nums">
             {formatBytes(SIZE)} · {LANES} connections
           </p>
         </div>
-        <Button type="button" variant="outline" size="sm" onClick={togglePlayback} className="max-sm:ml-13">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={togglePlayback}
+          aria-label={done ? "Replay the demo" : playing ? "Pause the demo" : "Play the demo"}
+          className="shrink-0"
+        >
           {done ? <RotateCcw /> : playing ? <Pause /> : <Play />}
-          {done ? "Replay demo" : playing ? "Pause demo" : "Play demo"}
+          {done ? "Replay" : playing ? "Pause" : "Play"}
         </Button>
       </div>
 
-      <div className="mt-5 flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-2 text-sm font-medium">
-          {done && <CircleCheck className="size-4 text-success motion-safe:animate-appear" />}
-          {done ? "Download complete" : "File progress"}
+      <div className="mt-6 flex items-end justify-between gap-3">
+        <span className="flex items-center gap-2 pb-1 text-sm font-medium">
+          {done && <CircleCheck className="size-4 text-success motion-safe:animate-appear" aria-hidden="true" />}
+          {done ? `Done in ${SECONDS} s` : "One piece per connection"}
         </span>
-        <span className="text-2xl font-semibold tracking-tight tabular-nums">{Math.floor(t / SECONDS * 100)}%</span>
-      </div>
-      <div className="mt-2 h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div className="h-full origin-left rounded-full bg-success" style={{ transform: `scaleX(${t / SECONDS})` }} />
+        <span className="text-4xl leading-none font-semibold tracking-tight tabular-nums sm:text-5xl">
+          {Math.floor((t / SECONDS) * 100)}
+          <span className="ml-0.5 text-xl text-muted-foreground sm:text-2xl">%</span>
+        </span>
       </div>
 
-      <ol className="mt-5 grid grid-cols-2 gap-x-5 gap-y-2.5" aria-hidden="true">
+      {/* The file itself, cut into its sixteen pieces. Each fills from its own start, at its own pace. */}
+      <ol className="mt-3 grid grid-cols-8 gap-1 sm:grid-cols-16" aria-hidden="true">
         {lanes.map((lane, index) => (
-          <li key={index} className="flex items-center gap-2.5">
-            <span className="w-5 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">{index + 1}</span>
-            <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
-              {/* Revealed with a clip, not scaled, so the stripes keep their angle and spacing as the part fills. */}
-              <span
-                className={`block h-full rounded-full bg-success ${lane < 1 ? "hatch" : ""}`}
-                style={{ clipPath: `inset(0 ${((1 - lane) * 100).toFixed(2)}% 0 0 round 9999px)` }}
-              />
-            </span>
+          <li key={index} className="h-9 overflow-hidden rounded-sm bg-muted sm:h-12">
+            {/* Revealed with a clip, not scaled, so the stripes keep their angle and spacing as the piece fills. */}
+            <span
+              className={cn("block h-full bg-success transition-opacity duration-300", lane < 1 ? "hatch" : "opacity-85")}
+              style={{ clipPath: `inset(0 ${((1 - lane) * 100).toFixed(2)}% 0 0)` }}
+            />
           </li>
         ))}
       </ol>
 
-      <dl className="mt-6 grid grid-cols-3 gap-3 border-t pt-4">
+      {/* The same moment in a browser tab, at the 55 KB/s measured before. */}
+      <div className="mt-4 flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+        <span className="shrink-0">In a browser, by now</span>
+        <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+          <span className="block h-full min-w-0.5 rounded-full bg-muted-foreground" style={{ width: `${(browser / SIZE) * 100}%` }} />
+        </span>
+        <span className="w-14 shrink-0 text-right font-medium text-foreground tabular-nums">{formatBytes(browser)}</span>
+      </div>
+
+      <dl className="mt-5 grid grid-cols-3 gap-3 border-t pt-4">
         <div className="min-w-0">
           <dt className="text-xs text-muted-foreground">Speed</dt>
           <dd className="truncate text-base font-semibold tracking-tight tabular-nums sm:text-xl">{done ? "Finished" : formatSpeed(speed)}</dd>
@@ -174,8 +192,7 @@ export function DownloadLanes() {
         </div>
       </dl>
       <figcaption className="mt-3 text-xs text-muted-foreground">
-        The author&apos;s test on a 10 MB/s line, replayed five times faster. Before TeraFuse, the same file crawled at 55 KB/s
-        for over three hours.
+        The author&apos;s test on a 10 MB/s line, replayed five times faster. A browser tab got 55 KB/s on the same file.
       </figcaption>
     </figure>
   );

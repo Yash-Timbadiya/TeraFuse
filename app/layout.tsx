@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { REPO, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./_landing/site";
 import "./globals.css";
 
 const sans = Plus_Jakarta_Sans({
@@ -8,9 +9,46 @@ const sans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "TeraFuse",
-  description: "Every file from several TeraBox accounts in one list.",
-  robots: { index: false, follow: false },
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "TeraBox",
+    "TeraBox download manager",
+    "TeraBox multiple accounts",
+    "fast TeraBox download",
+    "parallel download",
+    "self-hosted",
+    "open source",
+  ],
+  authors: [{ name: "Yash Timbadiya", url: REPO }],
+  creator: "Yash Timbadiya",
+  category: "technology",
+  // Public pages may be indexed. The dashboard and the API opt out (app/dashboard/page.tsx, app/robots.ts).
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en",
+    url: "/",
+    title: "TeraFuse: every TeraBox account in one drive, with fast downloads",
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "TeraFuse: every TeraBox account in one drive, with fast downloads",
+    description: SITE_DESCRIPTION,
+  },
+  formatDetection: { telephone: false, email: false, address: false },
+};
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
+  ],
 };
 
 /**

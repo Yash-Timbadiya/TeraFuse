@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CircleCheck, FolderInput, Gauge, Lock, RotateCcw } from "lucide-react";
+import { ArrowRight, CircleCheck, FolderInput, Gauge, RotateCcw } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,17 +15,16 @@ import ReactLogo from "./_landing/logos/react";
 import ShadcnUi from "./_landing/logos/shadcn-ui";
 import Tailwind from "./_landing/logos/tailwind";
 import TypeScript from "./_landing/logos/typescript";
+import { Footer } from "./_landing/footer";
 import { Navbar } from "./_landing/navbar";
-import { REPO } from "./_landing/site";
+import { REPO, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./_landing/site";
 import { Glow, Section } from "./_landing/parts";
 import { GitHubMark } from "./ui/github-mark";
-import { Logo } from "./ui/logo";
-import { ThemeToggle } from "./ui/theme-toggle";
 
 export const metadata: Metadata = {
-  title: "TeraFuse: every TeraBox account in one drive, with fast downloads",
-  description:
-    "A self-hosted dashboard that shows several TeraBox accounts as one drive and downloads big files over many connections at once.",
+  title: { absolute: "TeraFuse: every TeraBox account in one drive, with fast downloads" },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
 };
 
 /** Every figure here is from the README's measured test, December 2026, on two free accounts. */
@@ -84,11 +83,52 @@ const QUESTIONS = [
   },
 ];
 
+/**
+ * Structured data for search engines: what the software is, and the questions
+ * with their answers. Everything in it is also visible on the page.
+ */
+const JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: SITE_URL,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      inLanguage: "en",
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#software`,
+      name: SITE_NAME,
+      description: SITE_DESCRIPTION,
+      url: SITE_URL,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Windows, macOS, Linux",
+      softwareRequirements: "Node.js 20.9 or newer",
+      license: `${REPO}/blob/main/LICENSE`,
+      isAccessibleForFree: true,
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${SITE_URL}/#faq`,
+      mainEntity: QUESTIONS.map(({ q, a }) => ({
+        "@type": "Question",
+        name: q,
+        acceptedAnswer: { "@type": "Answer", text: a },
+      })),
+    },
+  ],
+};
+
 export default function Home() {
   return (
     <TooltipProvider delayDuration={400}>
       <MotionRoot>
       <div className="min-h-dvh w-full bg-background text-foreground">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
         <Navbar />
 
         <main>
@@ -308,70 +348,7 @@ export default function Home() {
           </Section>
         </main>
 
-        <footer className="w-full bg-background landing-gutter">
-          <div className="mx-auto max-w-container pt-12 pb-4">
-            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:grid-cols-4">
-              <div className="col-span-2 flex flex-col gap-3 sm:col-span-3 md:col-span-1">
-                <div className="flex items-center gap-2">
-                  <Logo className="h-5 w-auto text-brand" />
-                  <span className="text-xl font-bold">TeraFuse</span>
-                </div>
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-                  Your sessions stay on this computer and go only to TeraBox.
-                </p>
-              </div>
-              {[
-                {
-                  title: "Product",
-                  links: [
-                    { text: "Dashboard", href: "/dashboard" },
-                    { text: "Downloads", href: "/dashboard?downloads=1" },
-                    { text: "Setup", href: "#setup" },
-                  ],
-                },
-                {
-                  title: "Project",
-                  links: [
-                    { text: "GitHub", href: REPO },
-                    { text: "MIT licence", href: `${REPO}/blob/main/LICENSE` },
-                    { text: "Report a problem", href: `${REPO}/issues` },
-                  ],
-                },
-                {
-                  title: "Help",
-                  links: [
-                    { text: "Questions", href: "#faq" },
-                    { text: "Connect an account", href: "/dashboard?connect=1" },
-                    { text: "Security and limits", href: `${REPO}#security-and-limits` },
-                  ],
-                },
-              ].map((column) => (
-                <div key={column.title} className="flex flex-col gap-4">
-                  <h3 className="pt-1 font-semibold">{column.title}</h3>
-                  {column.links.map((link) =>
-                    link.href.startsWith("http") ? (
-                      <a key={link.text} href={link.href} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:text-foreground">
-                        {link.text}
-                      </a>
-                    ) : (
-                      <Link key={link.text} href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
-                        {link.text}
-                      </Link>
-                    ),
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t pt-4 text-xs text-muted-foreground sm:flex-row">
-              <p>© 2026 TeraFuse contributors. Not affiliated with or endorsed by TeraBox.</p>
-              <div className="flex items-center gap-2">
-                <span>Theme</span>
-                <ThemeToggle variant="ghost" size="icon-sm" />
-              </div>
-            </div>
-          </div>
-        </footer>
+        <Footer />
       </div>
       </MotionRoot>
     </TooltipProvider>
