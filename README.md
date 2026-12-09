@@ -318,4 +318,6 @@ measured and on what kind of account, since the limits differ between clients an
 
 [MIT](LICENSE) © 2026 Yash Timbadiya
 
+The home page is built on [Launch UI](https://github.com/launch-ui/launch-ui) by Mikołaj Dobrucki (MIT).
+
 TeraBox is a trademark of its owner. TeraFuse is not affiliated with it.

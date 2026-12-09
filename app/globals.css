@@ -48,11 +48,47 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* Home page (after Launch UI, MIT): container width, glow colour and the entrance. */
+  --spacing-container: 1280px;
+  --color-glow: var(--glow);
+  --color-glow-soft: var(--glow-soft);
+  --animate-appear: appear 0.6s forwards var(--ease-out);
+  --animate-appear-zoom: appear-zoom 0.6s forwards var(--ease-out);
+
+  @keyframes appear {
+    0% {
+      opacity: 0;
+      transform: translateY(1rem);
+      filter: blur(0.5rem);
+    }
+    50% {
+      filter: blur(0);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+  @keyframes appear-zoom {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
 }
 
 :root {
   color-scheme: light;
   --radius: 0.75rem;
+  --glow: rgb(7 42 200 / 0.55);
+  --glow-soft: rgb(35 129 252 / 0.5);
 
   --background: #ffffff;
   --foreground: #0a0a0a;
@@ -96,6 +132,8 @@
 
 .dark {
   color-scheme: dark;
+  --glow: rgb(35 129 252 / 0.5);
+  --glow-soft: rgb(108 171 253 / 0.45);
 
   --background: #0a0a0a;
   --foreground: #fafafa;
@@ -175,4 +213,42 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/*
+ * Home page surfaces, after the Launch UI template (MIT, Mikolaj Dobrucki).
+ * Glass is a soft top-lit gradient over the card colour; in dark mode it is a
+ * faint white wash, never a hue.
+ */
+@utility glass-1 {
+  @apply border border-border bg-linear-to-b from-card/80 to-card/40 dark:border-white/10 dark:border-t-white/20 dark:border-b-white/5 dark:from-white/[0.03] dark:to-white/0;
+}
+@utility glass-2 {
+  @apply border border-border bg-linear-to-b from-card to-card/80 dark:border-white/10 dark:border-t-white/20 dark:border-b-white/5 dark:from-white/[0.06] dark:to-white/[0.02];
+}
+@utility glass-3 {
+  @apply border border-border bg-linear-to-b from-card/60 to-card/30 dark:border-white/10 dark:border-t-white/20 dark:border-b-white/5 dark:from-white/[0.08] dark:to-white/[0.03];
+}
+@utility glass-4 {
+  @apply border border-border border-b-input bg-linear-to-b from-card to-card/40 dark:border-white/10 dark:border-t-white/25 dark:border-b-0 dark:from-white/10 dark:to-white/5;
+}
+@utility glass-5 {
+  @apply border border-border border-b-input bg-linear-to-b from-card to-muted/60 dark:border-white/10 dark:border-t-white/30 dark:border-b-0 dark:from-white/15 dark:to-white/5;
+}
+
+@utility fade-bottom {
+  mask-image: linear-gradient(to top, transparent 0%, black 35%);
+}
+@utility fade-x {
+  mask-image: linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%);
+}
+
+/* Dashed guides at the container's edges, and hairlines between sections. */
+@utility line-y {
+  @apply border-border/70 dark:border-white/10;
+  border-width: 0 1px;
+}
+@utility line-b {
+  @apply border-border/70 dark:border-white/10;
+  border-width: 0 0 1px;
 }

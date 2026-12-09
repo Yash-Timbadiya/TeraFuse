@@ -11,14 +11,14 @@ Mode: Persuade. Audience: self-hosters with several free TeraBox accounts who fo
 
 ## Direction contract
 
-THESIS: The page owns the fast-download mechanism: one big file pulled over sixteen connections at once, shown working in the first view. It refuses the category default of a centred headline over a row of feature cards.
+THESIS: A trustworthy open source product page in the Launch UI shape: the real dashboard, framed and lit, answers "what is this" before any scrolling, and the measured download proves "why it is fast" further down.
 
-OWN-WORLD: TeraFuse's incumbent app world: neutral white and #f4f4f5 (black and near-black in dark), Plus Jakarta Sans with tabular numerals, the orange mark only as brand, blue #072ac8 for actions, green #38b000 with diagonal hatch stripes for data and progress, 12px-radius cards.
+OWN-WORLD: TeraFuse's app world inside Launch UI's grammar: neutral white and #f4f4f5 (near-black in dark), Plus Jakarta Sans with tabular numerals, the orange mark only as brand, blue #072ac8 / #2381fc for actions and the glow, green #38b000 with hatch for data, glass columns and dashed container guides.
 
-STORY: The visitor understands TeraFuse merges many TeraBox accounts into one drive and downloads big files over many connections; believes it by watching the lanes fill and seeing the real dashboard; then opens the dashboard or copies the setup commands.
+STORY: The visitor sees the dashboard, reads what it does and the measured numbers, watches sixteen lanes fill, then opens the dashboard or copies three setup commands; the FAQ answers safety questions first.
 
-FIRST VIEWPORT: Left five columns: logo, headline, one-line subhead, primary "Open dashboard" with secondary "View on GitHub", a quiet runs-on-your-computer line. Right seven columns: one download card at app scale, file name and size, sixteen hatched green lanes in two columns filling at uneven rates, live speed and time-left figures, a "Demo" badge. Primary action sits under the headline, above the fold at 1440x900 and 390x844.
+FIRST VIEWPORT: Centred stack: outline badge (free, open source, runs on your computer, Read the code), H1 "Every TeraBox account, one fast drive", one-paragraph subhead, "Open dashboard" primary and GitHub glow button, then the framed dashboard screenshot rising under a blue glow. Primary action above the fold at 1440x900 and 390x844.
 
-FORM: structure 2 of 6 on the grounded list (parallel download lanes), seed:473ca758b3908468. Signature interaction: the lanes fill, finish, and the file completes, then the card restarts; reduced motion shows a still mid-download frame. Motion grammar: linear fills, one completion beat, no scattered hover effects.
+FORM: seed: none (pinned) — "git clone https://github.com/launch-ui/launch-ui in one folder see this templete and update "/" ui end to end". Signature interaction: the 16-lane download replay (fill, finish, restart; still frame for reduced motion), plus the template's short staggered entrance.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

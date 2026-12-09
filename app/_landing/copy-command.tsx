@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -20,9 +20,15 @@ export function CopyCommand({ command }: { command: string }) {
 
   return (
     <div className="flex items-center gap-2 rounded-lg border bg-background py-1.5 pr-1.5 pl-4">
-      <code className="min-w-0 flex-1 overflow-x-auto font-mono text-sm whitespace-pre text-foreground">
+      <code className="min-w-0 flex-1 font-mono text-sm wrap-break-word whitespace-pre-wrap text-foreground">
         <span className="text-muted-foreground select-none">$ </span>
-        {command}
+        {/* A long URL may wrap only after a slash, never mid-word. */}
+        {command.split(/(?<=\/)/).map((part, index) => (
+          <Fragment key={index}>
+            {part}
+            <wbr />
+          </Fragment>
+        ))}
       </code>
       <Button
         size="icon-sm"

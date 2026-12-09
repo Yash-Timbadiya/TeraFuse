@@ -176,7 +176,7 @@ components:
 
 TeraFuse looks like a well-kept piece of equipment: neutral housing, one blue control colour, one green gauge colour, and numbers that hold still while they change. Surfaces are white on a light grey frame, or near-black on black in dark mode, and they carry no tint of their own. Colour is spent only where something can be pressed (blue) or something is being measured (green). The orange logo mark is the single brand note and appears nowhere else.
 
-Density follows the shadcn `dashboard-01` shape: an inset sidebar framed in grey, a 48px sticky header, a page heading with its actions, summary cards, two charts and a file table. The home page uses the same parts at a larger scale. Its first view shows a working download card at app scale, so the marketing page and the product are drawn from the same material. Shipping imagery is real app screenshots taken with demo data, framed with a 1px inner outline and the card radius.
+Density follows the shadcn `dashboard-01` shape: an inset sidebar framed in grey, a 48px sticky header, a page heading with its actions, summary cards, two charts and a file table. The home page follows the Launch UI template (MIT): a centred stack of bands divided by hairlines, dashed guides at the container's edges, and the real dashboard in a framed mockup under a soft blue glow. Its download section still acts out the measured run on sixteen lanes, so the marketing page and the product are drawn from the same material. Shipping imagery is real app screenshots taken with demo data, framed with a 1px inner outline and the card radius.
 
 Motion is functional and small. Things that enter or respond to a press use one strong ease-out. Progress moves linearly. Buttons press to 0.97 scale. Hover adds no extra animation.
 
@@ -232,8 +232,8 @@ File types and accounts get small identity colours drawn from the same blue and 
 **Character:** One geometric-humanist sans does every job, from the 56px hero line to 11px lane numbers. Tabular numerals are switched on for the whole body, so sizes, speeds and counts never jitter as they update.
 
 ### Hierarchy
-- **Display** (700, 3.5rem at desktop, stepping down to 3rem and 2.25rem; 1.05 line height; tight tracking): the home page's single H1. Balanced wrapping.
-- **Headline** (700, 2.25rem at sm and up, 1.875rem on phones; tight tracking): home page section headings, and the closing call.
+- **Display** (600, 4.5rem from 768px, 3.75rem from 640px, 2.25rem on phones; 1.1 line height; tight tracking): the home page's single, centred H1, fading from foreground to muted in dark mode. Balanced wrapping.
+- **Headline** (600, 3rem from 640px, 1.875rem on phones; tight tracking): home page section headings, centred, and the closing call.
 - **Title** (600, 1.5rem, tight tracking): the dashboard page heading (folder name, Downloads, Connect account). Card titles use 600 at 1rem.
 - **Figure** (600, 1.875rem in summary cards; 2.25rem for the Downloads speed; 1.25rem in the home demo card; tight tracking, tabular): any big number.
 - **Body Lead** (400, 1.125rem, muted): the paragraph under a heading, max about 36rem wide.
@@ -248,7 +248,7 @@ File types and accounts get small identity colours drawn from the same blue and 
 
 ## Layout
 
-The home page sits in a 1280px container with 20px side padding on phones and 32px from 640px up. Sections stack with 80px vertical padding, 112px from 1024px. At 1024px and up the page uses a 12-column grid split 5/7 or 4/8 (text column and artifact column), with 48px gaps; below that everything is one column with 40px gaps. Sections alternate between white and Canvas Grey bands separated by hairlines. The setup band is rendered dark in both themes by scoping the `dark` class onto that section, so it reuses the dark tokens rather than inventing new ones.
+The home page sits in a 1280px container (`max-w-container`) with 16px side padding and fixed dashed guides at its edges. Bands stack with 48px vertical padding, 96px from 640px and 128px from 768px, each ending in a hairline (`line-b`). Order: hero with a framed dashboard mockup, the stack it is built on, eight feature items, four measured figures, the sixteen-lane download card beside its explanation (5/7 at 1024px and up), three setup steps as glass columns, questions in an accordion, a closing call over a glow, and a four-column footer. Glass surfaces (`glass-1` to `glass-5`) are a top-lit gradient over the card colour, a faint white wash in dark mode, never a hue. The glow is the action blue, never the logo's orange. The hero enters with a short staggered rise (0 to 300ms, 600ms each) that reduced motion skips.
 
 The dashboard is a 288px inset sidebar on the grey frame and a white inset panel with an 8px margin, a 16px radius and a small shadow from 768px up. Inside the panel: a 48px sticky header with backdrop blur, then content padded 16px (24px from 1024px), with 16px gaps (24px from 768px). Summary cards and charts reflow with container queries on the main area rather than viewport breakpoints. The file details drawer opens from the right on desktop and from the bottom on mobile.
 
@@ -308,7 +308,7 @@ Compact, confident and quiet; colour only on the primary.
 - **Home header:** sticky, 64px, background at 85% with blur, logo and wordmark (700, tight), three muted text links that darken on hover, then GitHub, theme toggle and the primary button.
 
 ### Download Lanes (signature component)
-The download card that opens the home page: a card at app scale with a file-type icon tile, the file name and size, and an outline "Demo" badge; sixteen lanes in two columns, each a numbered 8px pill track whose hatched green fill advances at its own uneven rate while all sixteen add up to the measured total; then a row of three figures (speed, received, time left) above a hairline, and a caption that says it is a 5× replay of a measured test. Fills move linearly; when all lanes finish they go solid, the badge shows a green check and "done", the card holds for 1.8 seconds and restarts. It starts mid-run so the first paint is never empty, runs only while on screen, and with reduced motion shows that still mid-download frame.
+The download card in the home page's downloads band: a card at app scale with a file-type icon tile, the file name and size, and an outline "Demo" badge; sixteen lanes in two columns, each a numbered 8px pill track whose hatched green fill advances at its own uneven rate while all sixteen add up to the measured total; then a row of three figures (speed, received, time left) above a hairline, and a caption that says it is a 5× replay of a measured test. Fills move linearly; when all lanes finish they go solid, the badge shows a green check and "done", the card holds for 1.8 seconds and restarts. It starts mid-run so the first paint is never empty, runs only while on screen, and with reduced motion shows that still mid-download frame.
 
 ### Copy Command
 A shell command in a 12px-radius field with a hairline border: a muted, unselectable `$`, the command in monospace with horizontal scroll, and a ghost icon button that swaps to a check and says "Copied" to screen readers for 1.6 seconds. No toast.

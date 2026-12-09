@@ -85,17 +85,17 @@ export function DownloadLanes() {
       className="relative rounded-xl border bg-card p-5 shadow-xs sm:p-6"
       aria-label="A download split over 16 connections, replayed five times faster"
     >
-      <div className="flex items-start gap-3">
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" data-kind="video">
           <Film className="size-5 text-(--k)" aria-hidden="true" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-3.25rem)]">
           <p className="truncate font-semibold">showreel-2026-master.mkv</p>
           <p className="text-sm text-muted-foreground tabular-nums">
             {formatBytes(SIZE)} · {LANES} connections
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 gap-1 text-muted-foreground">
+        <Badge variant="outline" className="shrink-0 gap-1 text-muted-foreground max-sm:ml-13">
           {done && <CircleCheck className="size-3 text-success" aria-hidden="true" />}
           {done ? `Demo · done in ${SECONDS} s` : `Demo, ${PLAYBACK}× speed`}
         </Badge>
