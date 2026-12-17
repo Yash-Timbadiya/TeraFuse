@@ -1,7 +1,7 @@
 "use client";
 
 import { use } from "react";
-import { ArrowDownToLine, ArrowUpRight, ChartPie, FolderClosed, HardDrive, type LucideIcon } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, ArrowUpRight, ChartPie, FolderClosed, HardDrive, type LucideIcon } from "lucide-react";
 import { EvilBarChart } from "@/components/evilcharts/charts/recharts-bar-chart";
 import { EvilPieChart } from "@/components/evilcharts/charts/recharts-pie-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -14,6 +14,7 @@ import { summarize } from "../client/downloads";
 import { formatBytes, formatCount, formatShare, formatSpeed, KIND_COLORS, KIND_LABELS, type Kind } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { linkTo, quotaUrl, type Place } from "../client/place";
+import { summarizeUploads, useUploads } from "../client/uploads";
 import { toRows } from "./file-table";
 import { FolderIllustration } from "./illustrations";
 
@@ -119,9 +120,30 @@ export function FolderCard({ url, place }: { url: string; place: Place }) {
   );
 }
 
+/** Hosted mode's fourth tile: the browser saves downloads itself, so what this page has to report is uploads. */
+function UploadsCard() {
+  const now = summarizeUploads(useUploads());
+  return (
+    <Summary
+      icon={ArrowUpFromLine}
+      label="Uploads"
+      value={now.live > 0 ? `${Math.round(now.share * 100)}%` : "Idle"}
+      note={
+        now.live > 0
+          ? `${formatCount(now.live, "file")} to go, ${formatBytes(now.sent)} of ${formatBytes(now.total)}`
+          : now.done > 0
+            ? `${formatCount(now.done, "file")} uploaded this visit`
+            : "Drop files on this page to upload them"
+      }
+      meter={now.live > 0 ? now.share : undefined}
+    />
+  );
+}
+
 export function DownloadsCard() {
-  const { downloads } = useHub();
+  const { downloads, config } = useHub();
   const now = summarize(downloads);
+  if (config.hosted) return <UploadsCard />;
   return (
     <Summary
       icon={ArrowDownToLine}

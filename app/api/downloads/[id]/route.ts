@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { DownloadsError, downloads } from "@/lib/downloads/manager";
-import { guard } from "@/lib/guard";
+import { guardLocal } from "@/lib/guard";
 import { fail, readJson } from "@/lib/respond";
 
 /** One download: `{ action: "pause" | "resume" | "reveal" }`. Reveal opens its folder on this computer. */
 export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/downloads/[id]">) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);
   if (body instanceof Response) return body;
@@ -24,7 +24,7 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/downlo
 
 /** Takes a download off the list. A finished file stays on disk; an unfinished one is deleted. */
 export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/downloads/[id]">) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   try {
     const { id } = await ctx.params;

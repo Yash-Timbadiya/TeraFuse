@@ -110,3 +110,92 @@ export type FileChange =
   | { op: "rename"; accountId: string; path: string; name: string }
   | { op: "move" | "copy"; accountId: string; path: string; dest: string }
   | { op: "delete"; accountId: string; path: string };
+
+/** What the server is set up to do, so the page can show the right things. */
+export type AppConfig = {
+  /** True on a public address, where each browser keeps its own accounts and downloads go to the browser. */
+  hosted: boolean;
+  /** Accounts one browser can connect; 0 means no limit. */
+  accountLimit: number;
+  /** Whether signing in with a TeraBox email and password is offered. */
+  passwordLogin: boolean;
+  /** Whether links that open on this site, without a TeraBox account, can be made. */
+  directLinks: boolean;
+  /** Set when the server is not usable until its owner fixes a setting. */
+  problem?: string;
+};
+
+export type Connected = { account: PublicAccount; updated: boolean };
+
+/** One step of a QR sign-in. `ticket` goes back with the next request. */
+export type QrStart = { image: string; ticket: string; expiresIn: number };
+export type QrStep =
+  | { status: "waiting" | "scanned"; ticket: string; name?: string }
+  | { status: "expired" }
+  | ({ status: "done" } & Connected);
+
+export type UploadTicket = {
+  uploadId: string;
+  /** TeraBox's upload server for this file. */
+  host: string;
+  partBytes: number;
+  /** The path the file is being uploaded to. */
+  path: string;
+};
+
+export type UploadDone = { path: string; name: string };
+
+/** A public TeraBox link to files of one account. */
+export type ShareLink = {
+  accountId: string;
+  id: string;
+  name: string;
+  link: string;
+  password: string;
+  /** Unix seconds. */
+  createdAt: number;
+  /** Unix seconds; 0 when the link never expires. */
+  expiresAt: number;
+  files: number;
+};
+
+export type Shares = { links: ShareLink[]; issues: AccountIssue[] };
+
+export type ShareMade = { link: string; password: string; expiresAt: number };
+
+/** Something in an account's recycle bin. */
+export type TrashItem = {
+  accountId: string;
+  id: string;
+  path: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  /** Unix seconds. */
+  deletedAt: number;
+  /** Days until TeraBox removes it for good. */
+  daysLeft: number;
+};
+
+export type Trash = { items: TrashItem[]; issues: AccountIssue[]; truncated: boolean };
+
+/** What someone who opens a direct link sees. Paths are relative to the shared item. */
+export type SharedEntry = {
+  /** Path below the shared folder, without a leading slash. Empty for the shared item itself. */
+  rel: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  mtime: number;
+  thumb?: string;
+};
+
+export type SharedListing = {
+  /** Name of the file or folder that was shared. */
+  name: string;
+  isDir: boolean;
+  /** Unix seconds after which the link stops working. */
+  expiresAt: number;
+  entries: SharedEntry[];
+  truncated: boolean;
+};

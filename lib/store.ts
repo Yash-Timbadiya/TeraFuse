@@ -120,6 +120,16 @@ export function removeAccount(id: string): Promise<boolean> {
   });
 }
 
+/** Gives an account another name. Resolves to the account, or to null when it is not connected. */
+export function renameAccount(id: string, label: string): Promise<StoredAccount | null> {
+  return update<StoredAccount | null>((accounts) => {
+    const existing = accounts.find((a) => a.id === id);
+    if (!existing) return { next: accounts, result: null };
+    const account = { ...existing, label };
+    return { next: accounts.map((a) => (a.id === id ? account : a)), result: account };
+  });
+}
+
 export function toPublic(account: StoredAccount): PublicAccount {
   return {
     id: account.id,

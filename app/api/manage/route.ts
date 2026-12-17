@@ -1,17 +1,8 @@
 import type { NextRequest } from "next/server";
-import { guard } from "@/lib/guard";
-import { normalizeDir } from "@/lib/paths";
-import { fail, readJson } from "@/lib/respond";
-import { readAccounts } from "@/lib/store";
+import { need, withBook } from "@/lib/accounts";
+import { cleanName, joinPath, normalizeDir } from "@/lib/paths";
+import { readJson } from "@/lib/respond";
 import { changeFile, listDir, makeDir, TeraboxError } from "@/lib/terabox";
-
-/** A file or folder name as TeraBox takes it: one path part, nothing that would point elsewhere. */
-function cleanName(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const name = value.trim();
-  if (!name || name.length > 255 || name === "." || name === ".." || /[\\/:*?"<>|\u0000-\u001f]/.test(name)) return null;
-  return name;
-}
 
 function refuse(error: string, status = 400): Response {
   return Response.json({ error }, { status });
@@ -25,15 +16,11 @@ function refuse(error: string, status = 400): Response {
  *   { op: "move" | "copy", accountId, path, dest }   dest is the folder it goes into
  *   { op: "delete", accountId, path }                 goes to the account's recycle bin
  */
-export async function POST(request: NextRequest) {
-  const blocked = guard(request);
-  if (blocked) return blocked;
-  const body = await readJson(request);
-  if (body instanceof Response) return body;
-
-  try {
-    const account = (await readAccounts()).find((candidate) => candidate.id === body.accountId);
-    if (!account) return refuse("That account is not connected.", 404);
+export function POST(request: NextRequest) {
+  return withBook(request, async (book) => {
+    const body = await readJson(request);
+    if (body instanceof Response) return body;
+    const account = need(book, body.accountId);
 
     if (body.op === "mkdir") {
       const name = cleanName(body.name);
@@ -47,7 +34,7 @@ export async function POST(request: NextRequest) {
         // The parent is missing in this account (it exists in another one): TeraBox creates it along the way.
         if (!(error instanceof TeraboxError && error.notFound)) throw error;
       }
-      const path = await makeDir(account, `${dir === "/" ? "" : dir}/${name}`);
+      const path = await makeDir(account, joinPath(dir, name));
       return Response.json({ path });
     }
 
@@ -69,7 +56,5 @@ export async function POST(request: NextRequest) {
       return refuse("Unknown change.");
     }
     return Response.json({ path });
-  } catch (error) {
-    return fail(error);
-  }
+  });
 }

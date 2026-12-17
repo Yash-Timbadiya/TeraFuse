@@ -4,7 +4,8 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { DATA_DIR, DEFAULT_DOWNLOAD_DIR } from "../config";
 import { readAccounts } from "../store";
-import { listDir, planDownload, TeraboxError, type Session } from "../terabox";
+import { planDownload, TeraboxError, type Session } from "../terabox";
+import { filesUnder } from "../walk";
 import type {
   DownloadJob,
   DownloadRequest,
@@ -29,7 +30,6 @@ export const PARALLEL_LIMITS = { min: 1, max: 5, default: 2 };
 
 /** A folder is walked in the request that asks for it, so one request cannot queue without end. */
 const MAX_FILES_PER_REQUEST = 5000;
-const WALK_CONCURRENCY = 4;
 
 /** Thrown for input the person can correct; the message is shown as it is. */
 export class DownloadsError extends Error {
@@ -176,7 +176,7 @@ class Downloads {
         continue;
       }
       // Two files that would land on the same name (one per account, say) each get their own.
-      const wanted = path.join(this.settings.folder, ...file.under, safeName(file.name));
+      const wanted = path.join(this.settings.folder, ...file.under.map(safeName), safeName(file.name));
       const taken = new Set(this.jobs.filter(live).map((job) => job.target.toLowerCase()));
       let target = wanted;
       for (let n = 2; taken.has(target.toLowerCase()); n++) {
@@ -403,40 +403,6 @@ async function discardPartial(target: string): Promise<void> {
 }
 
 /** Every file below a folder, each with the folders between it and that folder. */
-async function filesUnder(account: Session & { id: string }, dir: string, limit: number) {
-  const files: { path: string; name: string; size: number; under: string[] }[] = [];
-  const queue: { path: string; under: string[] }[] = [{ path: dir, under: [] }];
-  let truncated = false;
-  let failure: unknown;
-
-  async function worker() {
-    for (let job = queue.shift(); job && !failure; job = queue.shift()) {
-      try {
-        const listing = await listDir(account, job.path);
-        truncated ||= listing.truncated;
-        for (const entry of listing.entries) {
-          if (entry.isDir) {
-            queue.push({ path: entry.path, under: [...job.under, safeName(entry.name)] });
-          } else if (files.length < limit) {
-            files.push({ path: entry.path, name: entry.name, size: entry.size, under: job.under });
-          } else {
-            truncated = true;
-          }
-        }
-      } catch (error) {
-        failure = error;
-      }
-    }
-  }
-
-  // Workers stop when the queue is momentarily empty, so keep starting rounds until no work is left.
-  while (queue.length > 0 && !failure && files.length < limit) {
-    await Promise.all(Array.from({ length: WALK_CONCURRENCY }, worker));
-  }
-  if (failure) throw failure;
-  if (queue.length > 0) truncated = true;
-  return { files, truncated };
-}
 
 // One list per server process. Kept on globalThis because the dev server
 // re-evaluates this module on every edit, which would otherwise start a second

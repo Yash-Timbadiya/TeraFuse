@@ -21,12 +21,15 @@ import { formatSpeed } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { linkTo, type Place } from "../client/place";
 import { ThemeToggle } from "./theme-toggle";
+import { UploadsButton } from "./uploads-button";
 
 type Crumb = { label: string; place?: Partial<Place> };
 
 function crumbsFor(place: Place, scopeLabel: string): Crumb[] {
   if (place.connect) return [{ label: "Connect account" }];
   if (place.downloads) return [{ label: "Downloads" }];
+  if (place.shares) return [{ label: "Shared links" }];
+  if (place.bin) return [{ label: "Recycle bin" }];
   const root: Crumb = { label: scopeLabel, place: { scope: place.scope } };
   if (place.q) return [root, { label: "Search" }];
   const segments = place.dir.split("/").filter(Boolean);
@@ -44,7 +47,7 @@ export const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctr
 
 /** The bar above every view: sidebar switch, where you are, search, and the global actions. */
 export function SiteHeader({ place, onSearch }: { place: Place; onSearch: () => void }) {
-  const { accounts, refresh, refreshing, downloads } = useHub();
+  const { accounts, refresh, refreshing, downloads, config } = useHub();
   const now = summarize(downloads);
   const scopeLabel = accounts.find((account) => account.id === place.scope)?.label ?? "All accounts";
   const crumbs = crumbsFor(place, scopeLabel);
@@ -115,21 +118,25 @@ export function SiteHeader({ place, onSearch }: { place: Place; onSearch: () => 
             <ThemeToggle size="icon-sm" />
           </ButtonGroup>
 
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button asChild variant={place.downloads ? "secondary" : "outline"} size={now.active > 0 ? "sm" : "icon-sm"}>
-                <a {...linkTo({ downloads: true })} aria-label={downloadsLabel}>
-                  <ArrowDownToLine className={now.running > 0 ? "text-success" : undefined} />
-                  {now.active > 0 && (
-                    <span className="tabular-nums">
-                      {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : `${now.active} waiting`}
-                    </span>
-                  )}
-                </a>
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{downloadsLabel}</TooltipContent>
-          </Tooltip>
+          <UploadsButton />
+
+          {!config.hosted && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button asChild variant={place.downloads ? "secondary" : "outline"} size={now.active > 0 ? "sm" : "icon-sm"}>
+                  <a {...linkTo({ downloads: true })} aria-label={downloadsLabel}>
+                    <ArrowDownToLine className={now.running > 0 ? "text-success" : undefined} />
+                    {now.active > 0 && (
+                      <span className="tabular-nums">
+                        {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : `${now.active} waiting`}
+                      </span>
+                    )}
+                  </a>
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{downloadsLabel}</TooltipContent>
+            </Tooltip>
+          )}
 
           {!place.connect && (
             <Button asChild size="sm" className="hidden md:inline-flex">

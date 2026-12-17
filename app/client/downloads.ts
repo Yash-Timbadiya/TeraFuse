@@ -6,7 +6,7 @@ import { send, type Result } from "./data";
 import { formatCount } from "./format";
 import { toast } from "sonner";
 import { useHub } from "./hub-context";
-import { go } from "./place";
+import { go, streamUrl, zipUrl } from "./place";
 
 /** Still to be worked on by the app, as opposed to paused, failed or finished. */
 export function isActive(job: DownloadJob): boolean {
@@ -21,7 +21,7 @@ const SPEED_SAMPLES = 60;
  * read again every second, which is what moves the progress bars; when nothing
  * is, it is read once and after every `reread`.
  */
-export function useDownloadFeed(): { snapshot: DownloadsSnapshot | null; speeds: number[]; reread: () => void } {
+export function useDownloadFeed(enabled: boolean): { snapshot: DownloadsSnapshot | null; speeds: number[]; reread: () => void } {
   const [snapshot, setSnapshot] = useState<DownloadsSnapshot | null>(null);
   // Total speed at each reading while something is active: the last minute, oldest first.
   const [speeds, setSpeeds] = useState<number[]>([]);
@@ -29,6 +29,8 @@ export function useDownloadFeed(): { snapshot: DownloadsSnapshot | null; speeds:
   const busy = snapshot?.jobs.some(isActive) ?? false;
 
   useEffect(() => {
+    // A hosted server keeps no download list: there the browser saves files itself.
+    if (!enabled) return;
     let current = true;
     async function read() {
       const result = await send<DownloadsSnapshot>("/api/downloads");
@@ -44,7 +46,7 @@ export function useDownloadFeed(): { snapshot: DownloadsSnapshot | null; speeds:
       current = false;
       clearInterval(timer);
     };
-  }, [busy, asked]);
+  }, [busy, asked, enabled]);
 
   return { snapshot, speeds, reread: () => setAsked((count) => count + 1) };
 }
@@ -98,7 +100,8 @@ function report(result: Result<DownloadsAdded>, id: string | number | undefined)
  * loading toast says that while it happens and turns into the result.
  */
 export function useQueueDownloads(): (items: DownloadRequest[]) => Promise<void> {
-  const { rereadDownloads } = useHub();
+  const { rereadDownloads, config } = useHub();
+  if (config.hosted) return saveInBrowser;
   return async function queue(items) {
     const folder = items.find((item) => item.isDir);
     const id = folder ? toast.loading(`Reading “${folder.name || "this folder"}” to find its files…`) : undefined;
@@ -106,6 +109,32 @@ export function useQueueDownloads(): (items: DownloadRequest[]) => Promise<void>
     rereadDownloads();
     report(result, id);
   };
+}
+
+/**
+ * Hosted mode: hands each item to the browser's own downloader. A file comes
+ * as it is, a folder as one .zip; both are passed through from TeraBox by this
+ * site's server, so they show up in the browser's download list.
+ */
+async function saveInBrowser(items: DownloadRequest[]): Promise<void> {
+  if (items.length === 0) return;
+  for (const [index, item] of items.entries()) {
+    // Browsers drop downloads that start in the same instant.
+    if (index > 0) await new Promise((resolve) => setTimeout(resolve, 600));
+    const link = document.createElement("a");
+    link.href = item.isDir ? zipUrl(item.accountId, item.path) : streamUrl(item.accountId, item.path, true);
+    link.download = "";
+    link.rel = "noopener";
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+  const folder = items.find((item) => item.isDir);
+  toast.success(folder ? `“${folder.name || "This folder"}” is downloading as a .zip` : "Download started", {
+    description: folder
+      ? "The archive is built as it downloads, so the browser shows no total size."
+      : "It is in your browser's download list.",
+  });
 }
 
 /** Figures for everything that is active, for the top bar and the speed card. */

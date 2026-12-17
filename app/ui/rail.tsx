@@ -2,7 +2,7 @@
 
 import { Suspense, use, useState, type ComponentProps } from "react";
 import Link from "next/link";
-import { ArrowDownToLine, Braces, ChevronDown, FolderOpen, House, LayoutGrid, MoreHorizontal, Plus, Unlink } from "lucide-react";
+import { ArrowDownToLine, Braces, ChevronDown, FolderOpen, House, LayoutGrid, Link2, MoreHorizontal, Pencil, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -35,7 +35,7 @@ import { isActive } from "../client/downloads";
 import { useExport } from "../client/export";
 import { formatBytes, formatCount, formatShare, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
-import { go, linkTo, quotaUrl, type Place } from "../client/place";
+import { go, isBrowsing, linkTo, quotaUrl, type Place } from "../client/place";
 import { Confirm } from "./confirm";
 import { GitHubMark } from "./github-mark";
 import { Logo } from "./logo";
@@ -43,8 +43,8 @@ import { Logo } from "./logo";
 const REPO = "https://github.com/Yash-Timbadiya/TeraFuse";
 
 export function Rail({ place, ...props }: { place: Place } & ComponentProps<typeof Sidebar>) {
-  const { accounts, downloads } = useHub();
-  const browsing = !place.connect && !place.downloads;
+  const { accounts, downloads, config } = useHub();
+  const browsing = isBrowsing(place);
   const activeDownloads = downloads?.jobs.filter(isActive).length ?? 0;
 
   return (
@@ -97,15 +97,38 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                   <SidebarMenuBadge>{accounts.length}</SidebarMenuBadge>
                 </SidebarMenuItem>
               )}
-              <SidebarMenuItem>
-                <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
-                  <a {...linkTo({ downloads: true })}>
-                    <ArrowDownToLine />
-                    <span>Downloads</span>
-                  </a>
-                </SidebarMenuButton>
-                {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
-              </SidebarMenuItem>
+              {/* A hosted server keeps no download list: the browser saves files itself. */}
+              {!config.hosted && (
+                <SidebarMenuItem>
+                  <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
+                    <a {...linkTo({ downloads: true })}>
+                      <ArrowDownToLine />
+                      <span>Downloads</span>
+                    </a>
+                  </SidebarMenuButton>
+                  {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
+                </SidebarMenuItem>
+              )}
+              {accounts.length > 0 && (
+                <>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="Shared links" isActive={place.shares && !place.connect}>
+                      <a {...linkTo({ shares: true })}>
+                        <Link2 />
+                        <span>Shared links</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="Recycle bin" isActive={place.bin && !place.connect}>
+                      <a {...linkTo({ bin: true })}>
+                        <Trash2 />
+                        <span>Recycle bin</span>
+                      </a>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </>
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -204,7 +227,7 @@ function ExportPanel() {
 }
 
 function AccountItem({ account, current }: { account: PublicAccount; current: boolean }) {
-  const { refresh } = useHub();
+  const { refresh, setPending, config } = useHub();
   const { isMobile } = useSidebar();
   const [removing, setRemoving] = useState(false);
 
@@ -244,6 +267,16 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
               Open its files
             </a>
           </DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => {
+              // The name is typed in the bar above the file list, so the files come on screen first.
+              go({ scope: account.id });
+              setPending({ kind: "account", accountId: account.id });
+            }}
+          >
+            <Pencil />
+            Rename
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" className="whitespace-nowrap" onSelect={() => setRemoving(true)}>
             <Unlink />
@@ -256,7 +289,7 @@ function AccountItem({ account, current }: { account: PublicAccount; current: bo
         open={removing}
         onOpenChange={setRemoving}
         title={`Disconnect ${account.label}?`}
-        description="TeraFuse forgets this account and its session. The files stay in TeraBox, and you can connect it again any time with a fresh cookie."
+        description={`${config.hosted ? "This browser" : "TeraFuse"} forgets this account and its session. The files stay in TeraBox, and you can connect it again any time.`}
         action="Disconnect account"
         busyAction="Disconnecting…"
         run={remove}

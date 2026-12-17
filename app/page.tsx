@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, FolderInput, Gauge, RotateCcw } from "lucide-react";
+import { ArrowRight, FolderArchive, FolderInput, Gauge, MonitorPlay, RotateCcw } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { DIRECT_LINKS, HOSTED } from "@/lib/config";
 import { DashboardPreview } from "./_landing/dashboard-preview";
 import { CopyCommand } from "./_landing/copy-command";
 import { FeatureBento } from "./_landing/feature-bento";
@@ -31,7 +32,17 @@ const STATS = [
   { label: "done in", value: 71, suffix: "s", text: "the same file took over three hours before" },
 ];
 
-const STEPS = [
+/**
+ * This page is built once, so what it says about the mode is decided when the
+ * site is built: a hosted TeraFuse needs TERAFUSE_MODE set for the build too.
+ */
+const STEPS: { step: string; text: string; command?: string }[] = HOSTED
+  ? [
+      { step: "Open the dashboard", text: "There is no sign-up. Your accounts are kept in your own browser, encrypted." },
+      { step: "Connect an account", text: "Scan a QR code with the TeraBox app, or use one of the other ways the page offers." },
+      { step: "Add the others", text: "Every account you connect joins the same list of files." },
+    ]
+  : [
   {
     step: "Get the code",
     text: "You need Node.js 20.9 or newer and pnpm.",
@@ -49,6 +60,18 @@ const STEPS = [
   },
 ];
 
+const DOWNLOAD_POINTS = HOSTED
+  ? [
+      { icon: Gauge, text: "Downloads go to your browser's own download list" },
+      { icon: MonitorPlay, text: "Watch a video before you download it" },
+      { icon: FolderArchive, text: "A whole folder comes down as one .zip" },
+    ]
+  : [
+      { icon: Gauge, text: "Use about as many connections as your line has MB/s" },
+      { icon: RotateCcw, text: "Pause, resume, and carry on after a restart" },
+      { icon: FolderInput, text: "Whole folders keep their shape on your disk" },
+    ];
+
 const QUESTIONS = [
   {
     q: "Is TeraFuse made by TeraBox?",
@@ -60,19 +83,32 @@ const QUESTIONS = [
   },
   {
     q: "How does it sign in to my accounts?",
-    a: "You paste the ndus session cookie from a browser where you are logged in, so you never type a password into TeraFuse. Log in from an Incognito window, copy the cookie, and close the window without logging out. The dashboard walks you through it.",
+    a: "The dashboard offers up to three ways: scan a QR code with the TeraBox app on your phone, sign in with the account's email and password, or paste the ndus session cookie from a browser where you are logged in. Each one gives TeraFuse a session for that account, the same thing TeraBox's own site keeps in your browser.",
   },
   {
     q: "Where are my sessions kept?",
-    a: "In one file on your disk, data/accounts.json, which git ignores. The cookies are sent only to TeraBox. Treat that file like a password: do not share, sync or commit it.",
+    a: HOSTED
+      ? "In your own browser, in a cookie encrypted with a key that only this site's server has. The server keeps no copy: it reads the cookie with each request, talks to TeraBox for you, and stores nothing. Disconnecting an account, or clearing this site's cookies, removes it."
+      : "In one file on your disk, data/accounts.json, which git ignores. The sessions are sent only to TeraBox. Treat that file like a password: do not share, sync or commit it.",
   },
-  {
-    q: "Can I run it on a server?",
-    a: "Please do not. There is no login screen, and the API refuses requests that do not come from its own page on localhost. Run it on the computer you use.",
-  },
+  HOSTED
+    ? {
+        q: "Can whoever runs this site see my files?",
+        a: "Everything you do here passes through this site's server on its way to and from TeraBox, including the files you upload and download. TeraFuse stores none of it, but you are trusting the people who run this site, as with any web app that signs in for you. If you would rather not, TeraFuse is open source: run your own copy.",
+      }
+    : {
+        q: "Can I run it on a server?",
+        a: "Yes, in hosted mode. Each visitor's accounts then stay in their own browser, encrypted, and nothing is stored on the server. In the default mode there is no login screen, so it only answers on localhost. The README has both setups.",
+      },
   {
     q: "Can it upload files?",
-    a: "No. TeraFuse is for seeing, organising and downloading what is already in your accounts.",
+    a: "Yes. Choose files or a whole folder, or drop them on the page. They go into the folder you have open, in the account you pick.",
+  },
+  {
+    q: "Can I share a file with someone?",
+    a: DIRECT_LINKS
+      ? "Yes, two ways. A TeraBox link opens on TeraBox's site, with an optional password and an end date, and can be cancelled. A direct link opens on this site and downloads without a TeraBox account; it works until its time is up."
+      : "Yes. TeraFuse makes a TeraBox share link, with an optional password and an end date, and lists your links so you can cancel one.",
   },
 ];
 
@@ -98,8 +134,7 @@ const JSON_LD = {
       description: SITE_DESCRIPTION,
       url: SITE_URL,
       applicationCategory: "UtilitiesApplication",
-      operatingSystem: "Windows, macOS, Linux",
-      softwareRequirements: "Node.js 20.9 or newer",
+      ...(HOSTED ? { operatingSystem: "Any, in a web browser" } : { operatingSystem: "Windows, macOS, Linux", softwareRequirements: "Node.js 20.9 or newer" }),
       license: `${REPO}/blob/main/LICENSE`,
       isAccessibleForFree: true,
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
@@ -133,7 +168,9 @@ export default function Home() {
                     One drive for all your TeraBox accounts.
                   </h1>
                   <p className="max-w-md text-base text-pretty text-muted-foreground sm:text-lg">
-                    Browse every account together and download large files over parallel connections. Free, open source, and runs on your computer.
+                    {HOSTED
+                      ? "Browse every account together, and upload, share and download from one place. Free, open source, and nothing to install."
+                      : "Browse every account together and download large files over parallel connections. Free, open source, and runs on your computer."}
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Button asChild size="lg">
@@ -164,7 +201,7 @@ export default function Home() {
                   Stop logging in and out to find a file
                 </h2>
               </Reveal>
-              <FeatureBento />
+              <FeatureBento hosted={HOSTED} />
             </div>
           </Section>
 
@@ -191,8 +228,9 @@ export default function Home() {
                   ))}
                 </Reveal>
                 <p className="mt-10 text-sm text-pretty text-muted-foreground">
-                  Measured in December 2026 on two free accounts and a line that carries about 10 MB/s. TeraBox can change its
-                  limits without notice.
+                  Measured in December 2026 on two free accounts and a line that carries about 10 MB/s, with TeraFuse running on the
+                  computer that downloaded. TeraBox can change its limits without notice.
+                  {HOSTED && " On this site a download also passes through the site's server, so its line counts too."}
                 </p>
               </div>
             </div>
@@ -203,18 +241,14 @@ export default function Home() {
             <div className="relative z-10 mx-auto grid max-w-container grid-cols-1 items-center gap-12 lg:grid-cols-12">
               <Reveal className="flex flex-col gap-6 lg:col-span-5">
                 <h2 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl sm:leading-tight">
-                  Sixteen connections at a time
+                  {HOSTED ? "Many connections at a time" : "Sixteen connections at a time"}
                 </h2>
                 <p className="text-base font-medium text-pretty text-muted-foreground sm:text-lg">
                   TeraBox sets a file&apos;s speed limit by the app that asks for it. TeraFuse asks the way the phone app does, then
                   spreads the file over many connections across TeraBox&apos;s file servers.
                 </p>
                 <ul className="grid gap-3 text-sm">
-                  {[
-                    { icon: Gauge, text: "Use about as many connections as your line has MB/s" },
-                    { icon: RotateCcw, text: "Pause, resume, and carry on after a restart" },
-                    { icon: FolderInput, text: "Whole folders keep their shape on your disk" },
-                  ].map(({ icon: Icon, text }) => (
+                  {DOWNLOAD_POINTS.map(({ icon: Icon, text }) => (
                     <li key={text} className="flex items-center gap-3">
                       <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                       {text}
@@ -233,9 +267,13 @@ export default function Home() {
           <Section id="setup" className="scroll-mt-16">
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-12">
               <Reveal className="flex flex-col items-center gap-4 px-4 text-center sm:gap-8">
-                <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Running in a minute</h2>
+                <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">
+                  {HOSTED ? "Connected in a minute" : "Running in a minute"}
+                </h2>
                 <p className="max-w-150 text-base font-medium text-muted-foreground sm:text-xl">
-                  Three commands, then paste a cookie. No sign-up, no server, nothing to pay.
+                  {HOSTED
+                    ? "No sign-up, nothing to install, nothing to pay."
+                    : "Three commands, then connect an account. No sign-up, no server, nothing to pay."}
                 </p>
               </Reveal>
               <Reveal as="ol" group className="grid w-full grid-cols-1 gap-8 lg:grid-cols-3">
@@ -256,7 +294,7 @@ export default function Home() {
                       </h3>
                       <p className="text-sm text-muted-foreground">{text}</p>
                     </header>
-                    <CopyCommand command={command} />
+                    {command && <CopyCommand command={command} />}
                   </RevealItem>
                 ))}
               </Reveal>
@@ -289,7 +327,7 @@ export default function Home() {
                 <h2 className="max-w-160 text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Open your drive</h2>
               </RevealItem>
               <RevealItem>
-                <p className="text-muted-foreground">Already running? Your accounts are one click away.</p>
+                <p className="text-muted-foreground">{HOSTED ? "Your accounts are one click away." : "Already running? Your accounts are one click away."}</p>
               </RevealItem>
               <RevealItem className="flex flex-wrap justify-center gap-4">
                 <Button asChild size="lg">
@@ -299,7 +337,7 @@ export default function Home() {
                   </Link>
                 </Button>
                 <Button asChild size="lg" variant="glow">
-                  <a href="#setup">How to install</a>
+                  <a href="#setup">{HOSTED ? "How to connect" : "How to install"}</a>
                 </Button>
               </RevealItem>
             </Reveal>

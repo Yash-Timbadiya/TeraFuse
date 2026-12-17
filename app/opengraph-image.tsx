@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { HOSTED } from "@/lib/config";
 
 export const alt = "TeraFuse: every TeraBox account in one drive, with fast downloads";
 export const size = { width: 1200, height: 630 };
@@ -32,16 +33,23 @@ export default async function Image() {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div style={{ display: "flex", fontSize: 84, fontWeight: 700, lineHeight: 1.05, letterSpacing: -3 }}>Every TeraBox account, one fast drive</div>
-          <div style={{ display: "flex", fontSize: 32, color: "#a1a1aa" }}>Free, open source, runs on your computer</div>
-        </div>
-        <div style={{ display: "flex", gap: 56, fontSize: 28, color: "#a1a1aa" }}>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <span style={{ fontSize: 48, fontWeight: 700, color: "#38b000" }}>9 MB/s</span> over 16 connections
-          </div>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <span style={{ fontSize: 48, fontWeight: 700, color: "#fafafa" }}>647 MB</span> in 71 seconds
+          <div style={{ display: "flex", fontSize: 32, color: "#a1a1aa" }}>
+            {HOSTED ? "Free and open source. No sign-up, nothing to install." : "Free, open source, runs on your computer"}
           </div>
         </div>
+        {HOSTED ? (
+          // The measured figures are from a local install, so a hosted site does not lead with them.
+          <div style={{ display: "flex", fontSize: 28, color: "#a1a1aa" }}>Browse, upload, share and download from one place</div>
+        ) : (
+          <div style={{ display: "flex", gap: 56, fontSize: 28, color: "#a1a1aa" }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
+              <span style={{ fontSize: 48, fontWeight: 700, color: "#38b000" }}>9 MB/s</span> over 16 connections
+            </div>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
+              <span style={{ fontSize: 48, fontWeight: 700, color: "#fafafa" }}>647 MB</span> in 71 seconds
+            </div>
+          </div>
+        )}
       </div>
     ),
     size,

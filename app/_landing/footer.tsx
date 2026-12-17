@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { Logo } from "../ui/logo";
 import { ThemeToggle } from "../ui/theme-toggle";
+import { HOSTED } from "@/lib/config";
 import { REPO } from "./site";
 
 /** The site footer, shared by the home page and the legal pages. */
@@ -17,7 +18,9 @@ export function Footer() {
             </div>
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-              Your sessions stay on this computer and go only to TeraBox.
+              {HOSTED
+                ? "Your sessions stay in your browser, encrypted, and are used only to reach TeraBox."
+                : "Your sessions stay on this computer and go only to TeraBox."}
             </p>
           </div>
           {[
@@ -25,7 +28,7 @@ export function Footer() {
               title: "Product",
               links: [
                 { text: "Dashboard", href: "/dashboard" },
-                { text: "Downloads", href: "/dashboard?downloads=1" },
+                HOSTED ? { text: "Shared links", href: "/dashboard?shares=1" } : { text: "Downloads", href: "/dashboard?downloads=1" },
                 { text: "Setup", href: "/#setup" },
               ],
             },

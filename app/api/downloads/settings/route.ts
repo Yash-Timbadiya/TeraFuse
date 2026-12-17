@@ -1,11 +1,11 @@
 import type { NextRequest } from "next/server";
 import { DownloadsError, downloads } from "@/lib/downloads/manager";
-import { guard } from "@/lib/guard";
+import { guardLocal } from "@/lib/guard";
 import { fail, readJson } from "@/lib/respond";
 
 /** Changes any of `{ folder, connections, parallel }`. Running downloads keep what they started with. */
 export async function PUT(request: NextRequest) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);
   if (body instanceof Response) return body;

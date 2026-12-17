@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, use } from "react";
-import { CircleAlert, Download, FolderOpen, FolderPlus, SearchX, X } from "lucide-react";
+import { Suspense, use, useEffect, useEffectEvent, useState } from "react";
+import { ChevronDown, CircleAlert, Download, File, FolderOpen, FolderPlus, FolderUp, SearchX, Upload, X } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Card, CardContent } from "@/components/ui/card";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -16,12 +17,13 @@ import { useQueueDownloads } from "../client/downloads";
 import { formatCount } from "../client/format";
 import { useHub } from "../client/hub-context";
 import { linkTo, listingUrl, parentOf, type Place } from "../client/place";
+import { pickedFromDrop } from "../client/uploads";
 import { ActionBar } from "./action-bar";
 import { FileTable, toRows } from "./file-table";
 import { CardWait, DownloadsCard, FolderCard, FolderChart, FreeSpaceCard, SpaceChart, UsedCard } from "./overview";
 
 export function Browser({ place }: { place: Place }) {
-  const { accounts, setPending } = useHub();
+  const { accounts, setPending, pickUploads, config } = useHub();
   const queue = useQueueDownloads();
   const scopeAccount = accounts.find((account) => account.id === place.scope);
   const scopeLabel = scopeAccount?.label ?? "All accounts";
@@ -70,9 +72,28 @@ export function Browser({ place }: { place: Place }) {
         </div>
         {!place.q && (
           <ButtonGroup>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <Upload />
+                  Upload
+                  <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-48">
+                <DropdownMenuItem onSelect={() => pickUploads("files")}>
+                  <File />
+                  Files
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => pickUploads("folder")}>
+                  <FolderUp />
+                  A folder
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="outline" onClick={() => setPending({ kind: "mkdir" })}>
               <FolderPlus />
-              New folder
+              <span className="max-sm:sr-only">New folder</span>
             </Button>
             {/* Not at the top level: one click there would queue a whole drive. Folder rows still offer it. */}
             {!atRoot && (
@@ -80,10 +101,10 @@ export function Browser({ place }: { place: Place }) {
                 <TooltipTrigger asChild>
                   <Button variant="outline" onClick={downloadFolder}>
                     <Download />
-                    Download folder
+                    <span className="max-sm:sr-only">Download folder</span>
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Every file in this folder and its subfolders</TooltipContent>
+                <TooltipContent>{config.hosted ? "Every file in this folder and its subfolders, as one .zip" : "Every file in this folder and its subfolders"}</TooltipContent>
               </Tooltip>
             )}
           </ButtonGroup>
@@ -106,6 +127,7 @@ export function Browser({ place }: { place: Place }) {
       )}
 
       <ActionBar place={place} />
+      <DropZone where={place.q ? "" : (segments.at(-1) ?? scopeLabel)} />
 
       <Suspense key={url} fallback={<TableWait />}>
         <Ledger url={url} place={place} />
@@ -125,8 +147,67 @@ export function Browser({ place }: { place: Place }) {
   );
 }
 
+/**
+ * Files dragged in from the computer are uploaded to the folder on screen. The
+ * whole window takes the drop, and says so while something is held over it.
+ * Search results are not a folder, so there (`where` empty) nothing is taken.
+ */
+function DropZone({ where }: { where: string }) {
+  const { takeUploads } = useHub();
+  const [over, setOver] = useState(false);
+  const dropped = useEffectEvent(async (transfer: DataTransfer) => takeUploads(await pickedFromDrop(transfer)));
+
+  useEffect(() => {
+    if (!where) return;
+    // Entering a child element fires another "enter" before the parent's "leave".
+    let depth = 0;
+    const carriesFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+    function enter(event: DragEvent) {
+      if (!carriesFiles(event)) return;
+      depth++;
+      setOver(true);
+    }
+    function leave(event: DragEvent) {
+      if (!carriesFiles(event)) return;
+      depth = Math.max(depth - 1, 0);
+      if (depth === 0) setOver(false);
+    }
+    function hold(event: DragEvent) {
+      // Without this the browser opens the file instead of handing it over.
+      if (carriesFiles(event)) event.preventDefault();
+    }
+    function drop(event: DragEvent) {
+      if (!carriesFiles(event) || !event.dataTransfer) return;
+      event.preventDefault();
+      depth = 0;
+      setOver(false);
+      void dropped(event.dataTransfer);
+    }
+    window.addEventListener("dragenter", enter);
+    window.addEventListener("dragleave", leave);
+    window.addEventListener("dragover", hold);
+    window.addEventListener("drop", drop);
+    return () => {
+      window.removeEventListener("dragenter", enter);
+      window.removeEventListener("dragleave", leave);
+      window.removeEventListener("dragover", hold);
+      window.removeEventListener("drop", drop);
+    };
+  }, [where]);
+
+  if (!over || !where) return null;
+  return (
+    <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/75 p-6" aria-hidden="true">
+      <div className="grid max-w-sm justify-items-center gap-2 rounded-2xl border-2 border-dashed border-primary bg-card px-10 py-8 text-center shadow-lg">
+        <Upload className="size-6 text-primary" />
+        <p className="text-sm font-medium break-words">Drop to upload to {where}</p>
+      </div>
+    </div>
+  );
+}
+
 function Ledger({ url, place }: { url: string; place: Place }) {
-  const { accounts, epoch, setPending } = useHub();
+  const { accounts, epoch, setPending, pickUploads } = useHub();
   const result = use(load<Listing>(url, epoch));
 
   if (!result.ok) {
@@ -171,9 +252,7 @@ function Ledger({ url, place }: { url: string; place: Place }) {
               <EmptyDescription>
                 {place.q
                   ? "Search matches file and folder names, not what is inside files. Try part of the name."
-                  : place.dir === "/"
-                    ? "Files you add in TeraBox show up here after Refresh."
-                    : "Make a folder here, or move something in from another folder."}
+                  : "Drop files anywhere on this page to upload them here, or choose them with the button."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -182,10 +261,16 @@ function Ledger({ url, place }: { url: string; place: Place }) {
                   <a {...linkTo({ scope: place.scope })}>Clear search</a>
                 </Button>
               ) : (
-                <Button variant="outline" onClick={() => setPending({ kind: "mkdir" })}>
-                  <FolderPlus />
-                  New folder
-                </Button>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => pickUploads("files")}>
+                    <Upload />
+                    Upload files
+                  </Button>
+                  <Button variant="outline" onClick={() => setPending({ kind: "mkdir" })}>
+                    <FolderPlus />
+                    New folder
+                  </Button>
+                </div>
               )}
             </EmptyContent>
           </Empty>

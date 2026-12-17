@@ -315,7 +315,7 @@ function TidyScene() {
   );
 }
 
-export function FeatureBento() {
+export function FeatureBento({ hosted }: { hosted: boolean }) {
   return (
     <Reveal group className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
       <Tile className="sm:col-span-2 lg:col-span-4" title="One drive." text="Every account in one list. Folders with the same path merge into one row.">
@@ -327,10 +327,10 @@ export function FeatureBento() {
       <Tile className="lg:col-span-2" title="Search everything." text="Ctrl K finds a file by name in every account at once.">
         <SearchScene />
       </Tile>
-      <Tile className="lg:col-span-2" title="Export as JSON." text="Any folder tree with sizes, from the page or a local endpoint.">
+      <Tile className="lg:col-span-2" title="Export as JSON." text={hosted ? "Any folder tree with sizes, as one file." : "Any folder tree with sizes, from the page or a local endpoint."}>
         <ExportScene />
       </Tile>
-      <Tile className="lg:col-span-2" title="Tidy up." text="Rename, move, copy and delete, from the row you are on.">
+      <Tile className="lg:col-span-2" title="Upload, share, tidy up." text="Upload into the folder you are in. Share, rename, move, copy and delete from a row.">
         <TidyScene />
       </Tile>
     </Reveal>

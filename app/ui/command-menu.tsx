@@ -12,11 +12,14 @@ import {
   HardDrive,
   House,
   LayoutGrid,
+  Link2,
   Moon,
   Plus,
   RotateCw,
   Search,
   Sun,
+  Trash2,
+  Upload,
 } from "lucide-react";
 import {
   CommandDialog,
@@ -33,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { useExport } from "../client/export";
 import { tint } from "../client/format";
 import { useHub } from "../client/hub-context";
-import { go, type Place } from "../client/place";
+import { go, isBrowsing, type Place } from "../client/place";
 import { Logo } from "./logo";
 import { MOD_KEY } from "./site-header";
 
@@ -58,7 +61,7 @@ const SPRING = { type: "spring", stiffness: 520, damping: 40 } as const;
  * follow the arrow keys.
  */
 export function CommandMenu({ place, open, onOpenChange }: { place: Place; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { accounts, refresh, setPending } = useHub();
+  const { accounts, refresh, setPending, config, pickUploads } = useHub();
   const router = useRouter();
   const theme = useTheme();
   const exportAll = useExport("all", "/");
@@ -66,7 +69,7 @@ export function CommandMenu({ place, open, onOpenChange }: { place: Place; open:
   const [selected, setSelected] = useState("");
   const scopeAccount = accounts.find((account) => account.id === place.scope);
   const text = query.trim();
-  const browsing = !place.connect && !place.downloads;
+  const browsing = isBrowsing(place);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -148,7 +151,9 @@ export function CommandMenu({ place, open, onOpenChange }: { place: Place; open:
 
           <CommandGroup heading="Go to">
             {item("go All accounts", () => go({}), <><LayoutGrid />All accounts</>)}
-            {item("go Downloads", () => go({ downloads: true }), <><ArrowDownToLine />Downloads</>)}
+            {!config.hosted && item("go Downloads", () => go({ downloads: true }), <><ArrowDownToLine />Downloads</>)}
+            {accounts.length > 0 && item("go Shared links", () => go({ shares: true }), <><Link2 />Shared links</>)}
+            {accounts.length > 0 && item("go Recycle bin deleted trash", () => go({ bin: true }), <><Trash2 />Recycle bin</>)}
             {item("go Connect an account", () => go({ connect: true }), <><Plus />Connect an account</>)}
             {item("go TeraFuse home page", () => router.push("/"), <><House />TeraFuse home page</>)}
           </CommandGroup>
@@ -173,6 +178,7 @@ export function CommandMenu({ place, open, onOpenChange }: { place: Place; open:
 
           <CommandSeparator className="mx-2 my-1" />
           <CommandGroup heading="Actions">
+            {browsing && !place.q && item("do Upload files here", () => pickUploads("files"), <><Upload />Upload files here</>)}
             {browsing && !place.q && item("do New folder here", () => setPending({ kind: "mkdir" }), <><FolderPlus />New folder here</>)}
             {item("do Refresh", refresh, <><RotateCw />Refresh</>)}
             {item(

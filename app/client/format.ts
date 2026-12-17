@@ -81,6 +81,25 @@ export function kindOf(name: string, isDir: boolean): Kind {
   return KIND_BY_EXTENSION.get(extension) ?? "file";
 }
 
+/** How a browser can show a file in place: in a player, as a picture, or as a page of its own. */
+export type Viewer = "video" | "audio" | "image" | "page";
+
+// The same kinds the server sends for viewing rather than saving (lib/downloads/serve.ts), less the ones few browsers play.
+const VIEWERS: Record<Viewer, string[]> = {
+  video: ["mp4", "m4v", "webm", "mov"],
+  audio: ["mp3", "m4a", "aac", "flac", "wav", "ogg", "opus"],
+  image: ["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp"],
+  page: ["pdf", "txt", "log", "md", "csv", "json", "srt", "vtt"],
+};
+
+const VIEWER_BY_EXTENSION = new Map<string, Viewer>(
+  Object.entries(VIEWERS).flatMap(([viewer, extensions]) => extensions.map((ext) => [ext, viewer as Viewer] as const)),
+);
+
+export function viewerFor(name: string): Viewer | undefined {
+  return VIEWER_BY_EXTENSION.get(name.slice(name.lastIndexOf(".") + 1).toLowerCase());
+}
+
 export const KIND_LABELS: Record<Kind, string> = {
   folder: "Folder",
   video: "Video",

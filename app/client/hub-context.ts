@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, use } from "react";
-import type { DownloadsSnapshot, PublicAccount } from "@/lib/types";
+import type { AppConfig, DownloadsSnapshot, PublicAccount } from "@/lib/types";
+import type { Picked } from "./uploads";
 
 /** The file or folder a change is about. */
 export type Subject = { accountId: string; path: string; name: string; isDir: boolean };
@@ -11,9 +12,16 @@ export type Subject = { accountId: string; path: string; name: string; isDir: bo
  * pending while the user walks to the destination folder, which is why this
  * lives above the file list. Results are told in toasts; deleting asks in a dialog.
  */
-export type Pending = { kind: "mkdir" } | { kind: "rename" | "move" | "copy"; subject: Subject };
+export type Pending =
+  | { kind: "mkdir" }
+  | { kind: "rename" | "move" | "copy" | "share"; subject: Subject }
+  /** Files chosen while looking at all accounts: they wait for the account to be picked. */
+  | { kind: "upload"; files: Picked[]; dir: string }
+  | { kind: "account"; accountId: string };
 
 export type HubValue = {
+  /** What the server is set up to do: local or hosted, and which ways to sign in. */
+  config: AppConfig;
   accounts: PublicAccount[];
   /** Bumped by `refresh`; pass it to `load` so refreshed data is read. */
   epoch: number;
@@ -28,6 +36,10 @@ export type HubValue = {
   rereadDownloads: () => void;
   pending: Pending | null;
   setPending: (pending: Pending | null) => void;
+  /** Opens the system's file chooser for an upload into the folder on screen. */
+  pickUploads: (kind: "files" | "folder") => void;
+  /** Takes chosen or dropped files: starts them, or asks which account they go to. */
+  takeUploads: (files: Picked[]) => void;
 };
 
 export const HubContext = createContext<HubValue | null>(null);

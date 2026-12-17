@@ -1,12 +1,12 @@
 import { FolderPickerUnavailable, pickDownloadFolder } from "@/lib/downloads/folder-picker";
-import { guard } from "@/lib/guard";
+import { guardLocal } from "@/lib/guard";
 import { readJson } from "@/lib/respond";
 
 let picking = false;
 
 /** Opens a single native folder picker on the machine running TeraFuse. */
 export async function POST(request: Request) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);
   if (body instanceof Response) return body;

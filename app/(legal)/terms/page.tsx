@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DIRECT_LINKS, HOSTED } from "@/lib/config";
 import { LegalHeader, LegalSection } from "../../_landing/legal";
 import { REPO } from "../../_landing/site";
 
 export const metadata: Metadata = {
   title: "Terms of use",
-  description: "The terms for using TeraFuse: free, open source software you run yourself, provided as is, and not affiliated with TeraBox.",
+  // Which wording is shown is decided when the site is built, with the rest of the public pages.
+  description: HOSTED
+    ? "The terms for using this hosted TeraFuse: free, open source software, provided as is, and not affiliated with TeraBox."
+    : "The terms for using TeraFuse: free, open source software you run yourself, provided as is, and not affiliated with TeraBox.",
   alternates: { canonical: "/terms" },
 };
 
@@ -14,16 +18,28 @@ export default function Terms() {
     <>
       <LegalHeader
         title="Terms of use"
-        lead="TeraFuse is free software that you download and run on your own computer. These terms say what that means for you. By using TeraFuse you agree to them."
+        lead={
+          HOSTED
+            ? "This site is a hosted copy of TeraFuse, free open source software. These terms say what that means for you. By using it you agree to them."
+            : "TeraFuse is free software that you download and run on your own computer. These terms say what that means for you. By using TeraFuse you agree to them."
+        }
       />
 
       <LegalSection title="What TeraFuse is">
         <p>
-          TeraFuse is an open source dashboard that shows several TeraBox accounts as one drive and downloads their files. The code is
+          TeraFuse is an open source dashboard that shows several TeraBox accounts as one drive, and uploads, shares and downloads their
+          files. The code is
           published under the <a href={`${REPO}/blob/main/LICENSE`}>MIT licence</a>, which is the licence for the software itself. If these
           terms and the licence ever disagree about the code, the licence decides.
         </p>
-        <p>There is no TeraFuse service and no TeraFuse account. Nobody runs it for you: it runs where you start it.</p>
+        {HOSTED ? (
+          <p>
+            There is no TeraFuse account and no sign-up. This copy is run by the operator of this site, who is not necessarily one of the
+            software&apos;s authors, and who may limit or stop it at any time. You can also run a copy of your own.
+          </p>
+        ) : (
+          <p>There is no TeraFuse service and no TeraFuse account. Nobody runs it for you: it runs where you start it.</p>
+        )}
       </LegalSection>
 
       <LegalSection title="Not affiliated with TeraBox">
@@ -44,21 +60,36 @@ export default function Terms() {
             Your use of TeraBox stays under TeraBox&apos;s own terms. Whether a tool like this is allowed under them is for you to check, and
             the risk is yours: TeraBox may limit or close an account.
           </li>
-          <li>
-            A session cookie is as powerful as a password. TeraFuse keeps it in <code>data/accounts.json</code> on your disk. Keeping that
-            file safe is your job.
-          </li>
+          {HOSTED ? (
+            <li>
+              A session is as powerful as a password. It is kept encrypted in your browser and passes through this site&apos;s server
+              whenever you use the dashboard. Use this site only on a device you trust, and disconnect your accounts on one you share.
+            </li>
+          ) : (
+            <li>
+              A session is as powerful as a password. TeraFuse keeps it in <code>data/accounts.json</code> on your disk. Keeping that file
+              safe is your job.
+            </li>
+          )}
         </ul>
       </LegalSection>
 
       <LegalSection title="Acceptable use">
         <ul>
-          <li>Use TeraFuse only with files you have the right to keep, download and organise.</li>
+          <li>Use TeraFuse only with files you have the right to keep, download, organise and share.</li>
           <li>Do not use it to break the law, to get into other people&apos;s accounts, or to overload TeraBox&apos;s servers.</li>
-          <li>
-            Run it on the computer you use. It has no login screen and is not built to be put on a public server; if you do that anyway, what
-            follows is your responsibility.
-          </li>
+          {HOSTED ? (
+            <li>
+              Do not use this site to pass on files you have no right to share.
+              {DIRECT_LINKS && " A direct link sends the file through this site's server to anyone who has the link, and the link is yours to answer for."}
+            </li>
+          ) : (
+            <li>
+              In its default mode TeraFuse has no login screen and answers only on the computer it runs on. To put it on a public address,
+              use hosted mode as the README describes. Running a public copy makes you its operator, and what follows is your
+              responsibility.
+            </li>
+          )}
         </ul>
       </LegalSection>
 
@@ -73,8 +104,7 @@ export default function Terms() {
       <LegalSection title="Liability">
         <p>
           As far as the law allows, the authors and contributors are not liable for any loss or damage that comes from using TeraFuse or
-          from not being able to use it. That includes lost files, a limited or closed TeraBox account, and a session that leaked from your
-          computer.
+          from not being able to use it. That includes lost files, a limited or closed TeraBox account, and a session or a link that leaked.
         </p>
       </LegalSection>
 
@@ -82,6 +112,7 @@ export default function Terms() {
         <p>
           The speeds on this site were measured by the author in December 2026, on free accounts and one home line. They describe that test.
           They are not a promise of what you will get.
+          {HOSTED && " On this site a download also passes through the site's server, so its speed depends on that server too."}
         </p>
       </LegalSection>
 

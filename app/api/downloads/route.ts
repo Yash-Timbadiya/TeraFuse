@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { DownloadsError, downloads } from "@/lib/downloads/manager";
-import { guard } from "@/lib/guard";
+import { guardLocal } from "@/lib/guard";
 import { normalizeDir } from "@/lib/paths";
 import { fail, readJson } from "@/lib/respond";
 import { readAccounts } from "@/lib/store";
@@ -8,7 +8,7 @@ import type { DownloadRequest } from "@/lib/types";
 
 /** The download list with live progress, and the download settings. */
 export async function GET(request: NextRequest) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   try {
     return Response.json((await downloads()).snapshot());
@@ -36,7 +36,7 @@ function toRequest(item: unknown): DownloadRequest | null {
 
 /** Queues files and folders: `{ items: [{ accountId, path, name, size, isDir }] }`. */
 export async function POST(request: NextRequest) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);
   if (body instanceof Response) return body;
@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
 
 /** Whole-list actions: `{ action: "pauseAll" | "resumeAll" | "clearFinished" }`. */
 export async function PATCH(request: NextRequest) {
-  const blocked = guard(request);
+  const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);
   if (body instanceof Response) return body;

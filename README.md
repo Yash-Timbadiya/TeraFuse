@@ -10,13 +10,14 @@
 **Every TeraBox account you own, as one drive. Downloads at the full speed of your line.**
 
 TeraFuse is a self-hosted dashboard that merges the files of several TeraBox accounts into one list,
-shows how much space is left across all of them, and downloads files over many connections at once.
-It runs on your own computer, and your sessions never leave it except to reach TeraBox.
+shows how much space is left across all of them, uploads and shares, and downloads files over many
+connections at once. Run it on your own computer for yourself, or host it for other people: then
+every visitor's accounts stay in their own browser, and the server stores nothing.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-072ac8.svg)](LICENSE)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000.svg)
 ![React 19](https://img.shields.io/badge/React-19-072ac8.svg)
-![Runs locally](https://img.shields.io/badge/runs-on%20localhost%20only-38b000.svg)
+![Runs locally or hosted](https://img.shields.io/badge/runs-locally%20or%20hosted-38b000.svg)
 
 ![All accounts shown as one drive](public/screenshots/overview-light.png)
 
@@ -34,7 +35,9 @@ It runs on your own computer, and your sessions never leave it except to reach T
 - [Screenshots](#screenshots)
 - [Quick start](#quick-start)
 - [Connect an account](#connect-an-account)
+- [Uploads, sharing and the recycle bin](#uploads-sharing-and-the-recycle-bin)
 - [Downloads](#downloads)
+- [Host it for other people](#host-it-for-other-people)
 - [Export as JSON](#export-as-json)
 - [Configuration](#configuration)
 - [Security and limits](#security-and-limits)
@@ -74,7 +77,18 @@ author's test a 647 MB file went from **55 KB/s (over three hours) to 9 MB/s (71
 - **New folder**, **Rename**, **Move to…**, **Copy to…** and **Delete** from the menu at the end of
   a row. Delete asks first, then sends the item to the account's TeraBox recycle bin.
 - Open a file's name to see its details in a side panel: size, account, date, full path, and every
-  action for it.
+  action for it. Pictures are shown there, and video and sound your browser can play start in the
+  panel without downloading the file first.
+
+**Upload, share, restore**
+
+- **Upload** files or a whole folder with the button, or drop them anywhere on the page. They go
+  into the folder you have open, with progress, cancel and retry for each file.
+- **Share** a file or folder with a TeraBox link, with an optional password and an end date. The
+  **Shared links** page lists the links that still work and cancels them.
+- **Recycle bin** shows what each account has deleted, and restores it or removes it for good.
+- **Connect** an account by scanning a QR code with the TeraBox app, by email and password, or by
+  pasting a session cookie.
 
 **Fast, resumable downloads**
 
@@ -90,17 +104,18 @@ author's test a 647 MB file went from **55 KB/s (over three hours) to 9 MB/s (71
 
 **Private by design**
 
-- The server listens on `127.0.0.1` only, and its API refuses any request that does not come from
-  its own page.
-- No account with anyone but TeraBox, and no database. Session cookies stay in one file on your
-  disk and are sent to TeraBox only.
+- On your own computer the server listens on `127.0.0.1` only, and its API refuses any request that
+  does not come from its own page.
+- No account with anyone but TeraBox, and no database. Sessions stay in one file on your disk and
+  are sent to TeraBox only.
+- Hosted for other people, each browser keeps its own accounts in encrypted cookies, and the server
+  writes nothing to its disk. See [Host it for other people](#host-it-for-other-people).
 - Light and dark themes. Without a choice it follows your system setting.
-
-There is no upload. TeraFuse is for seeing, organising and downloading what is already there.
 
 ## Screenshots
 
-All screenshots use demo data.
+All screenshots use demo data. Most were taken before uploads, sharing and the recycle bin were
+added, so the sidebar and the menus now hold a few more entries than they show.
 
 | | |
 | --- | --- |
@@ -141,20 +156,61 @@ TeraFuse is developed on Windows. If something misbehaves on macOS or Linux, ple
 
 ## Connect an account
 
-TeraBox has no sign-in for outside apps, so TeraFuse uses the session cookie of a browser where you
-are already logged in. You never type a password into TeraFuse.
+TeraBox has no sign-in for outside apps, so TeraFuse signs in the way TeraBox's own website does and
+keeps the session it is given. **Connect** offers three ways.
+
+**QR code.** The page shows a code. Open the TeraBox app on your phone, signed in to the account
+you want to add, scan the code with the app's scanner and approve the sign-in. To add another
+account, switch to it in the app and scan a new code. A phone cannot scan its own screen, so on a
+phone the page opens on the next way instead.
+
+**Email and password.** For accounts that have a TeraBox password. TeraFuse sends them to TeraBox
+once, encrypted with TeraBox's own key, and stores neither. It cannot answer a puzzle or an emailed
+code, so when TeraBox asks for one, or the account signs in with Google, Facebook or Apple, use the
+QR code. `TERAFUSE_PASSWORD_LOGIN=off` removes this way.
+
+**Session cookie.** Works for every account, and needs a desktop browser:
 
 1. Open an Incognito window, go to terabox.com and log in.
 2. Press <kbd>F12</kbd>, open **Application**, then **Cookies**, and click the TeraBox address.
-3. Copy the **Value** of the row named `ndus`.
-4. In TeraFuse, choose **Connect** and paste it. Give the account a name if you like.
+3. Copy the **Value** of the row named `ndus`. An export from a cookie extension works too.
+4. In TeraFuse, choose **Connect**, then **Session cookie**, and paste it.
 5. Close the Incognito window **without** pressing Log out. Logging out ends the session, and the
    account stops working in TeraFuse.
 
-Repeat for each account. When a session expires, the account is marked in the sidebar. Connect it
-again with a fresh `ndus` value and TeraFuse updates the existing entry.
+After an account is connected the page stays open, so you can name it and add the next one. When a
+session expires, the account is marked in the sidebar. Connect it again and TeraFuse updates the
+existing entry.
+
+> [!NOTE]
+> The QR code and the password sign-in follow TeraBox's web sign-in as it worked in December 2026.
+> What has been tested: showing a code and waiting for the phone, and TeraBox refusing an address
+> it does not know. A sign-in carried through to the end has not been confirmed for either yet. If
+> one fails for you, the session cookie works, and an issue report is welcome.
+
+## Uploads, sharing and the recycle bin
+
+**Uploads.** Use **Upload** above the list, or drop files or folders anywhere on the page. They go
+into the folder on screen; while **All accounts** is open, a bar asks which account takes them and
+shows how much room each has. Two files upload at a time, each in 4 MB parts, three parts at once,
+and a failed part is tried three times. A folder keeps its subfolders. A name that is taken gets a
+date added by TeraBox instead of replacing the file. Uploads run in the page, so they stop if you
+close it; the upload button in the header lists them. Tested with files up to 9 MB in three parts.
+Files over 4 GB use larger parts, as TeraBox's apps do, and have not been tested.
+
+**Sharing.** **Share…** in a row's menu, or in a file's details, makes a TeraBox share link for
+1, 7 or 30 days or until cancelled, with an optional four-character password. The link opens on
+TeraBox's site. **Shared links** in the sidebar lists the links that still work and cancels them. A
+hosted TeraFuse can also make [direct links](#direct-links).
+
+**Recycle bin.** Deleting sends a file to its account's TeraBox recycle bin. **Recycle bin** in
+the sidebar lists every account's bin, restores an item to where it was, or deletes it for good.
+TeraBox empties a bin by itself after a time it sets; the page shows the days left.
 
 ## Downloads
+
+This section is about TeraFuse on your own computer. A hosted TeraFuse has no Downloads page: see
+[How downloads work when hosted](#how-downloads-work-when-hosted).
 
 Choose **Download** in a row's menu, or **Download folder** above the list. The **Downloads** page
 (in the sidebar, or the speed button in the header) shows speed, progress and time left, and lets you
@@ -196,6 +252,97 @@ On the 10 MB/s line above, 16, 32 and 64 connections were equally fast, because 
 it. More connections than your line can carry add nothing.
 
 These figures are measurements, not promises. TeraBox can change its limits without notice.
+
+## Host it for other people
+
+By default TeraFuse serves one owner on one computer. **Hosted mode** opens it to visitors, with no
+sign-up and no database:
+
+| | On your computer (default) | Hosted |
+| --- | --- | --- |
+| Who can open it | Only this computer | Anyone with the address |
+| Where accounts are kept | `data/accounts.json` on your disk | Encrypted cookies in each visitor's browser |
+| What the server stores | Sessions, the download list | Nothing |
+| Downloads | Saved to your disk by the server, with a Downloads page | Passed through to the visitor's browser |
+| A folder | Saved as a folder | Sent as one `.zip` |
+| Sharing | TeraBox links | TeraBox links and direct links |
+
+### Set it up
+
+You need a machine that runs Node.js 20.15 or newer and stays on (a VPS, for example), and an
+HTTPS address in front of it.
+
+```bash
+export TERAFUSE_MODE=hosted
+export TERAFUSE_SECRET="$(openssl rand -base64 48)"   # keep this value; see below
+export NEXT_PUBLIC_SITE_URL=https://drive.example.com
+pnpm install
+pnpm build
+pnpm start:hosted        # listens on 0.0.0.0:3000; add -p 8080 for another port
+```
+
+- **Set the variables before `pnpm build` too.** The home page, the privacy note and the terms are
+  built once, and they say different things in hosted mode.
+- **Keep `TERAFUSE_SECRET` the same and secret.** It encrypts the visitors' cookies and the direct
+  links. Changing it disconnects every visitor and ends every direct link. Anyone who has it and a
+  visitor's cookie or link can read that visitor's TeraBox session.
+- **Put HTTPS in front**, with a reverse proxy such as Caddy or nginx. Have it pass the `Host`
+  header (or `X-Forwarded-Host`), `X-Forwarded-Proto` and `X-Real-IP`. TeraFuse marks its cookies
+  `Secure` when the request came over HTTPS, refuses API requests from other sites by these
+  headers, and counts sign-in attempts by the address in `X-Real-IP`.
+- **Turn off response buffering for `/api/`** in the proxy if downloads stall or use a lot of
+  memory there. TeraFuse sends `X-Accel-Buffering: no`, which nginx obeys.
+
+Run this way on one machine, it was tested with two separate browser sessions that could not see
+each other's accounts, with uploads, downloads with ranges, folders as `.zip`, and direct links.
+It has not been tested behind a real proxy or on serverless hosts. Uploads are sent in 4 MB
+requests, which fits the 4.5 MB limit some of those hosts have, but a download lasts as long as
+the file takes, and a host that cuts requests off after a few minutes will cut large downloads
+off too.
+
+### How downloads work when hosted
+
+A browser cannot fetch from TeraBox's file servers itself: the fast links only answer the phone
+app, and they do not allow other websites. So the server fetches each file over several connections
+(`TERAFUSE_RELAY_CONNECTIONS`, 8 by default), puts the parts in order and streams them to the
+browser, holding only a few 2 MB blocks of each file in memory. Every download therefore uses your
+server's bandwidth twice, once in and once out, and can be no faster than its line.
+
+- Ranges are supported, so video and sound can be played and skipped through in the page.
+- The browser's download list shows no total size or time left. Next.js sends streamed answers
+  without a `Content-Length`.
+- A folder is sent as a `.zip` without compression, up to 5,000 files.
+- At most `TERAFUSE_RELAY_LIMIT` files (40 by default) are passed through at once over all
+  visitors. The next request is told to try again shortly.
+
+### Direct links
+
+In hosted mode **Share…** also offers a **Direct link**: a page on your site where anyone can see,
+play and download that one file or folder, with no TeraBox account. It lasts 1, 7 or 30 days.
+
+The link is everything there is. It holds, encrypted with `TERAFUSE_SECRET`, a session of the
+account and the one path it may read, after the `#` of the address, and the server keeps no list
+of links. That has consequences:
+
+- A direct link **cannot be cancelled one at a time**. It ends when its time is up, when the
+  account's session is ended at TeraBox (log that session out, or change the password), or when
+  `TERAFUSE_SECRET` changes, which ends all of them.
+- Your server serves those files to anyone who has the link. `TERAFUSE_DIRECT_LINKS=off` removes
+  direct links and leaves TeraBox's own.
+- The part after `#` is not sent when the page is opened, so link previews and the `Referer`
+  header never see it. It is sent to your server with each listing and download, in the address.
+
+### What you take on as the operator
+
+- **Your visitors trust you.** Their sessions, file names and files pass through your server. The
+  privacy note and the terms the site shows say so. TeraFuse writes none of it to disk, but your
+  proxy's access log records request addresses, which hold folder and file names and direct links.
+  Leave query strings out of that log, or treat it as sensitive.
+- **Abuse.** The built-in limits are small and kept in memory: 30 connection attempts and 8
+  password attempts per address in ten minutes. Add your proxy's own rate limits.
+- **TeraBox sees one address.** Every visitor's requests reach TeraBox from your server. TeraBox
+  may limit or block it.
+- **TeraBox's terms** apply to every visitor's account, and to you for offering this.
 
 ## Export as JSON
 
@@ -243,33 +390,46 @@ is then `true`). A drive with about 200 folders takes around half a minute.
 
 ## Configuration
 
-TeraFuse needs no configuration. Two optional environment variables move where it keeps things. Copy
-[`.env.example`](.env.example) to `.env.local`, uncomment what you want to change, and restart the
-app.
+On your own computer TeraFuse needs no configuration. Copy [`.env.example`](.env.example) to
+`.env.local`, uncomment what you want to change, and restart the app.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
-| `TERAFUSE_DATA_DIR` | `./data` | Folder for `accounts.json` (session cookies) and `downloads.json` (the download list and its settings). A relative path starts at the project folder. |
-| `TERAFUSE_DOWNLOAD_DIR` | `Downloads/TeraFuse` in your user folder | Where downloads are saved on a fresh install. Once a folder is saved on the Downloads page, or the first download has been queued, that choice is kept in `downloads.json` and wins. |
+| `TERAFUSE_DATA_DIR` | `./data` | Folder for `accounts.json` (sessions), `downloads.json` (the download list and its settings) and `secret.key`. A relative path starts at the project folder. Not used in hosted mode. |
+| `TERAFUSE_DOWNLOAD_DIR` | `Downloads/TeraFuse` in your user folder | Where downloads are saved on a fresh install. Once a folder is saved on the Downloads page, or the first download has been queued, that choice is kept in `downloads.json` and wins. Not used in hosted mode. |
+| `TERAFUSE_PASSWORD_LOGIN` | on | `off` removes signing in with an email and password, leaving the QR code and the session cookie. |
+| `TERAFUSE_MODE` | local | `hosted` opens the app to visitors. See [Host it for other people](#host-it-for-other-people). Set it for the build too. |
+| `TERAFUSE_SECRET` | none | Required in hosted mode: at least 32 random characters that encrypt cookies and direct links. |
+| `TERAFUSE_DIRECT_LINKS` | on | Hosted mode only. `off` removes direct links. |
+| `TERAFUSE_RELAY_CONNECTIONS` | 8 | Hosted mode only. Connections to TeraBox behind each file passed through to a browser, 1 to 32. |
+| `TERAFUSE_RELAY_LIMIT` | 40 | Hosted mode only. Files passed through at the same time over all visitors. |
+| `NEXT_PUBLIC_SITE_URL` | `http://127.0.0.1:3000` | The site's public address, for canonical links, the sitemap and the share image. Read at build time. |
 
 Connections per file, files at the same time and the download folder are set on the Downloads page,
 not in the environment.
 
 ## Security and limits
 
-- **The cookie is as powerful as a password.** It is stored in plain text in `data/accounts.json`,
-  which is git-ignored. Do not share, sync or commit that file.
-- **Keep it on localhost.** The API routes refuse requests that do not come from the app's own page
-  on `localhost`. There is no login screen, so do not put TeraFuse behind a public address or a
-  reverse proxy.
-- **This is not an official API.** TeraFuse calls the same endpoints as terabox.com and its apps
-  (`/api/list`, `/api/search`, `/api/quota`, `/api/filemetas`, `/api/filemanager`, `/api/create`,
-  and `locatedownload` on the download host). TeraBox can change or block them at any time.
+- **A session is as powerful as a password.** On your own computer it is stored in plain text in
+  `data/accounts.json`, which is git-ignored. Do not share, sync or commit that file.
+- **Without hosted mode, keep it on localhost.** The API routes then refuse requests that do not
+  come from the app's own page on `localhost`, and there is no login screen. Do not put a local-mode
+  TeraFuse behind a public address or a reverse proxy.
+- **Hosted mode moves the trust, it does not remove it.** Sessions live in each visitor's browser,
+  encrypted, but every request and every file passes through the server. Read
+  [What you take on as the operator](#what-you-take-on-as-the-operator) before opening one to
+  others, and [Direct links](#direct-links) before leaving those on.
+- **This is not an official API.** TeraFuse calls the same endpoints as terabox.com and its apps:
+  listing, search, quota, file details, file changes, uploads (`precreate`, `superfile2`, `create`),
+  share links, the recycle bin, the passport sign-in, and `locatedownload` on the download host.
+  TeraBox can change or block them at any time.
+- **Two sign-ins are not confirmed end to end.** See the note under
+  [Connect an account](#connect-an-account).
 - **Check TeraBox's terms.** Using several free accounts this way may be against them. That risk is
   yours to weigh.
-- **Changes happen inside one account.** Renaming, moving and deleting work within a single account.
-  A folder that **All accounts** merged from several accounts offers a link to open it in each
-  account instead.
+- **Changes happen inside one account.** Renaming, moving, sharing and deleting work within a single
+  account. A folder that **All accounts** merged from several accounts offers a link to open it in
+  each account instead.
 - **Only use it with accounts and files that are yours.**
 
 ## How it is built
@@ -281,24 +441,32 @@ not in the environment.
 | Interface | [Tailwind CSS 4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [lucide](https://lucide.dev/) icons, [Sonner](https://sonner.emilkowal.ski/) toasts |
 | Charts | [EvilCharts](https://evilcharts.com/) on [Recharts](https://recharts.org/) |
 | File table | [tablecn](https://www.tablecn.com/) data table on [TanStack Table](https://tanstack.com/table), with URL state by [nuqs](https://nuqs.dev/) |
-| Storage | Two JSON files on disk. No database. |
+| Storage | Two JSON files on disk, or encrypted cookies when hosted. No database. |
 
 The page is a client-side app that reads everything from the server's own API routes. The server
-holds the session cookies, talks to TeraBox, and runs the downloads.
+holds or receives the sessions, talks to TeraBox, and runs or passes through the downloads.
 
 | Path | What it holds |
 | --- | --- |
-| `lib/terabox.ts` | TeraBox web API client |
-| `lib/config.ts` | The data and download folders, and the environment variables that move them |
+| `lib/terabox.ts` | TeraBox web API client: files, uploads, share links, recycle bin |
+| `lib/terabox-login.ts` | Signing in with a QR code or with an email and password |
+| `lib/config.ts` | Everything the environment decides: the mode, the folders, the limits |
+| `lib/accounts.ts` | Where a request's accounts come from: the file, or the browser's cookies |
 | `lib/store.ts` | Reads and writes `accounts.json` |
-| `lib/guard.ts` | Localhost-only check used by every API route |
-| `lib/walk.ts` | Walks a folder tree and adds up sizes, for the export |
+| `lib/seal.ts` | Encrypts what a browser keeps for the server: cookies, sign-in tickets, direct links |
+| `lib/guard.ts` | Refuses requests from other sites, keeps local mode on localhost, limits sign-in attempts |
+| `lib/direct.ts` | Direct links: what one holds and what it may read |
+| `lib/walk.ts` | Walks a folder tree and adds up sizes, for the export and for folders as `.zip` |
 | `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
-| `app/api/` | Routes the page calls: accounts, quota, files, export, downloads, manage |
+| `lib/downloads/relay.ts` | Passes one file through to a browser over several connections, in order |
+| `lib/downloads/serve.ts`, `zip.ts` | Ranges, file types and headers for passed-through files; the `.zip` writer |
+| `app/api/` | Routes the page calls: accounts, connect, quota, files, manage, upload, share, recycle, stream, zip, export, downloads, and `shared` for direct links |
 | `app/page.tsx`, `app/_landing/` | The home page at `/`, with the parallel download demo |
 | `app/dashboard/`, `app/hub.tsx` | The dashboard at `/dashboard`: sidebar, header and the page for each place |
-| `app/ui/` | The dashboard's parts: file table and details panel, summary cards and charts, Downloads page, command menu, confirmations, and the bar for file changes |
+| `app/s/` | The page a direct link opens |
+| `app/client/` | The dashboard's data: places and their addresses, uploads, downloads, formatting |
+| `app/ui/` | The dashboard's parts: file table and details panel, summary cards and charts, Connect, Downloads, Shared links and Recycle bin pages, command menu, confirmations, and the bar for file changes |
 | `app/ui/logo.tsx`, `app/icon.svg`, `docs/logo*.svg` | The logo: in the sidebar, as the tab icon, and as a lockup with the name |
 | `components/`, `hooks/`, `lib/data-table-*` | tablecn data table, shadcn/ui parts, EvilCharts charts, and the theme hook |
 | `.impeccable.md` | Design notes |

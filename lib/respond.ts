@@ -1,13 +1,32 @@
-import { TeraboxError } from "./terabox";
+import { HOSTED } from "./config";
+import { SetupError } from "./seal";
+import { ERRNO_SIGN_IN, TeraboxError } from "./terabox";
 import type { AccountIssue, ApiError } from "./types";
+
+/** Thrown to answer a request with a plain message the person can act on. */
+export class Refusal extends Error {
+  constructor(
+    message: string,
+    readonly status = 400,
+  ) {
+    super(message);
+    this.name = "Refusal";
+  }
+}
 
 export function fail(error: unknown): Response {
   if (error instanceof TeraboxError) {
     const body: ApiError = { error: error.message, expired: error.expired };
-    return Response.json(body, { status: error.expired ? 401 : 502 });
+    return Response.json(body, { status: error.expired ? 401 : error.notFound ? 404 : error.errno === ERRNO_SIGN_IN ? 400 : 502 });
   }
+  if (error instanceof Refusal) return Response.json({ error: error.message } satisfies ApiError, { status: error.status });
+  if (error instanceof SetupError) return Response.json({ error: error.message } satisfies ApiError, { status: 503 });
   console.error(error);
-  const body: ApiError = { error: "Something went wrong on this computer. Check the terminal running the app." };
+  const body: ApiError = {
+    error: HOSTED
+      ? "Something went wrong on the server. Try again in a moment."
+      : "Something went wrong on this computer. Check the terminal running the app.",
+  };
   return Response.json(body, { status: 500 });
 }
 

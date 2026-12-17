@@ -112,3 +112,57 @@ export async function walk(accounts: Account[], dir: string, scope: string): Pro
 
   return { generatedAt: new Date().toISOString(), scope, root, issues: [...issues.values()], truncated };
 }
+
+export type FoundFile = {
+  path: string;
+  name: string;
+  size: number;
+  /** Unix seconds. */
+  mtime: number;
+  /** Names of the folders between `dir` and the file, outermost first. */
+  under: string[];
+};
+
+/**
+ * Every file under `dir` in one account, up to `limit`. Unlike `walk`, a
+ * folder that cannot be read fails the whole call: a download or an archive
+ * that quietly left files out would be worse than none.
+ */
+export async function filesUnder(
+  account: Session & { id: string },
+  dir: string,
+  limit: number,
+): Promise<{ files: FoundFile[]; truncated: boolean }> {
+  const files: FoundFile[] = [];
+  const queue: { path: string; under: string[] }[] = [{ path: dir, under: [] }];
+  let truncated = false;
+  let failure: unknown;
+
+  async function worker() {
+    for (let job = queue.shift(); job && !failure; job = queue.shift()) {
+      try {
+        const listing = await listDir(account, job.path);
+        truncated ||= listing.truncated;
+        for (const entry of listing.entries) {
+          if (entry.isDir) {
+            queue.push({ path: entry.path, under: [...job.under, entry.name] });
+          } else if (files.length < limit) {
+            files.push({ path: entry.path, name: entry.name, size: entry.size, mtime: entry.mtime, under: job.under });
+          } else {
+            truncated = true;
+          }
+        }
+      } catch (error) {
+        failure = error;
+      }
+    }
+  }
+
+  // Workers stop when the queue is momentarily empty, so keep starting rounds until no work is left.
+  while (queue.length > 0 && !failure && files.length < limit) {
+    await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+  }
+  if (failure) throw failure;
+  if (queue.length > 0) truncated = true;
+  return { files, truncated };
+}

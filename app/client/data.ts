@@ -22,7 +22,7 @@ export async function send<T>(url: string, init?: RequestInit): Promise<Result<T
     return {
       ok: false,
       status: 0,
-      error: "The app's server is not answering. Check that the dev server (`pnpm dev`) is still running.",
+      error: "The app's server is not answering. Check your connection, or that the app is still running.",
       expired: false,
     };
   }
@@ -50,4 +50,9 @@ export function load<T>(url: string, epoch: number): Promise<Result<T>> {
 /** Drops cached responses so the next `load` fetches again. */
 export function forget(): void {
   cache.clear();
+}
+
+/** Drops one cached response, for a list that something just changed while it was off screen. */
+export function forgetOne(url: string): void {
+  cache.delete(url);
 }

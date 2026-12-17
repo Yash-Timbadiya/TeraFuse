@@ -6,13 +6,36 @@ import type { Entry, Quota } from "./types";
  * notice. Authentication is the `ndus` session cookie of a logged-in browser.
  */
 
-const USER_AGENT =
+export const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 /** Mirror domains TeraBox serves the same accounts from; tried in order when connecting. */
 export const HOSTS = ["www.terabox.com", "www.1024tera.com", "www.1024terabox.com", "www.terabox.app"];
 
-const BASE_PARAMS = { app_id: "250528", web: "1", channel: "dubox", clienttype: "0" };
+/**
+ * The domains TeraBox runs on. A host name that reaches the server from outside
+ * (a saved account, an upload host echoed back by the page) is only ever asked
+ * when it belongs to one of them, so the app cannot be pointed at another site.
+ */
+const TERABOX_DOMAINS = [
+  "terabox.com",
+  "1024tera.com",
+  "1024terabox.com",
+  "terabox.app",
+  "freeterabox.com",
+  "teraboxapp.com",
+  "nephobox.com",
+  "4funbox.com",
+  "mirrobox.com",
+];
+
+export function isTeraboxHost(host: string): boolean {
+  const name = host.toLowerCase();
+  if (!/^[a-z0-9.-]{4,80}$/.test(name)) return false;
+  return TERABOX_DOMAINS.some((domain) => name === domain || name.endsWith(`.${domain}`));
+}
+
+export const BASE_PARAMS = { app_id: "250528", web: "1", channel: "dubox", clienttype: "0" };
 const TIMEOUT_MS = 25_000;
 /** Moving or copying a big folder is done before TeraBox answers. */
 const WRITE_TIMEOUT_MS = 90_000;
@@ -26,7 +49,9 @@ const ERRNO_NEEDS_JS_TOKEN = 4000023;
 /** Seen on write calls when the verification token is missing or stale. */
 const ERRNO_STALE_JS_TOKEN = 450016;
 const ERRNO_NETWORK = -1000;
-const ERRNO_BAD_RESPONSE = -1001;
+export const ERRNO_BAD_RESPONSE = -1001;
+/** Sign-in was refused for a reason the message spells out. */
+export const ERRNO_SIGN_IN = -1002;
 
 export class TeraboxError extends Error {
   constructor(
@@ -78,6 +103,15 @@ export type Session = { ndus: string; host: string };
 const jsTokens = new Map<string, string>();
 const hostOverrides = new Map<string, string>();
 
+/** A public deployment sees many tokens over its life; the oldest notes go first. */
+const MAX_NOTES = 5000;
+
+function note(map: Map<string, string>, key: string, value: string): void {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > MAX_NOTES) map.delete(map.keys().next().value as string);
+}
+
 function hostOf(session: Session): string {
   return hostOverrides.get(session.ndus) ?? session.host;
 }
@@ -111,9 +145,13 @@ function headersFor(session: Session, host: string): HeadersInit {
  */
 const RETRY_WAITS_MS = [150, 300, 600, 1000, 1500];
 
-async function fetchOrThrow(url: URL | string, init: RequestInit, timeoutMs = TIMEOUT_MS): Promise<Response> {
-  // A POST may have been carried out before its connection dropped, so only reads are repeated.
-  const repeatable = (init.method ?? "GET").toUpperCase() === "GET";
+export async function fetchOrThrow(
+  url: URL | string,
+  init: RequestInit,
+  timeoutMs = TIMEOUT_MS,
+  // A POST may have been carried out before its connection dropped, so only reads are repeated unless the caller knows better.
+  repeatable = (init.method ?? "GET").toUpperCase() === "GET",
+): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await fetch(url, { ...init, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
@@ -198,7 +236,7 @@ async function refreshJsToken(session: Session): Promise<void> {
     }
     const token = tokenIn(await response.text());
     if (token) {
-      jsTokens.set(session.ndus, token);
+      note(jsTokens, session.ndus, token);
       return;
     }
     break;
@@ -207,7 +245,7 @@ async function refreshJsToken(session: Session): Promise<void> {
   const landing = await fetchOrThrow(`https://${host}/`, { headers: { "User-Agent": USER_AGENT, Accept: "text/html" } });
   const token = tokenIn(await landing.text());
   if (!token) throw new TeraboxError(describe(ERRNO_NEEDS_JS_TOKEN), ERRNO_NEEDS_JS_TOKEN);
-  jsTokens.set(session.ndus, token);
+  note(jsTokens, session.ndus, token);
 }
 
 /**
@@ -246,7 +284,7 @@ async function call(
       triedHost = true;
       const regional = `${prefix}.terabox.com`;
       if (regional !== asked) {
-        hostOverrides.set(session.ndus, regional);
+        note(hostOverrides, session.ndus, regional);
         continue;
       }
     }
@@ -386,6 +424,9 @@ export type DownloadPlan = {
   urls: string[];
   /** Headers to send with every request for the file's bytes. Never the session cookie. */
   headers: Record<string, string>;
+  /** Unix seconds, and TeraBox's checksum when it gave one: together they tell a browser whether a half-finished download is still of the same file. */
+  mtime: number;
+  md5?: string;
 };
 
 function httpsUrls(list: unknown): string[] {
@@ -408,7 +449,8 @@ function httpsUrls(list: unknown): string[] {
  * server shares one allowance between all connections to it.
  */
 export async function planDownload(session: Session, path: string): Promise<DownloadPlan> {
-  const metas = await call(session, "/api/filemetas", { target: JSON.stringify([path]), dlink: "1" });
+  // A missing file fails the "batch" of one; its own errno says why.
+  const metas = await call(session, "/api/filemetas", { target: JSON.stringify([path]), dlink: "1" }, undefined, [ERRNO_PARTLY_FAILED]);
   const info = (Array.isArray(metas.info) ? metas.info[0] : undefined) as Json | undefined;
   const itemErrno = Number(info?.errno ?? 0);
   if (!info || itemErrno !== 0) throw new TeraboxError(describe(itemErrno || ERRNO_NOT_FOUND), itemErrno || ERRNO_NOT_FOUND);
@@ -419,7 +461,13 @@ export async function planDownload(session: Session, path: string): Promise<Down
     throw new TeraboxError("TeraBox did not give a download address for this file.", ERRNO_BAD_RESPONSE);
   }
   const name = typeof info.server_filename === "string" ? info.server_filename : path.slice(path.lastIndexOf("/") + 1);
-  const plan = { name, size: Number(info.size) || 0, headers: { "User-Agent": DOWNLOAD_AGENT } };
+  const plan = {
+    name,
+    size: Number(info.size) || 0,
+    headers: { "User-Agent": DOWNLOAD_AGENT },
+    mtime: Number(info.server_mtime) || 0,
+    md5: typeof info.md5 === "string" && info.md5 ? info.md5 : undefined,
+  };
   const asked = { Cookie: `ndus=${session.ndus}`, "User-Agent": DOWNLOAD_AGENT };
 
   const locate = new URL(`https://${new URL(dlink).host}/rest/2.0/pcs/file`);
@@ -480,4 +528,279 @@ export async function changeFile(session: Session, change: Change): Promise<void
   const failed = (Array.isArray(body.info) ? (body.info as Json[]) : []).find((entry) => Number(entry.errno ?? 0) !== 0);
   const errno = failed ? Number(failed.errno) : Number(body.errno ?? 0);
   if (errno !== 0) throw new TeraboxError(describe(errno), errno);
+}
+
+/* ───────────────────────────── Uploads ───────────────────────────── */
+
+const MIB = 1024 * 1024;
+/** What TeraBox's own page sends before it knows the real checksums: one placeholder for a single part, two for more. */
+const PLACEHOLDER_BLOCKS = ["5910a591dd8fc18c32a8f3df4fdc1761", "a5fc157d78e6ad1c7e114b056c92821e"];
+
+/** 4 MiB parts up to 4 GiB; above that the part doubles with the file, as TeraBox's apps do. */
+export function partBytesFor(size: number): number {
+  let part = 4 * MIB;
+  for (let limit = 4 * 1024 * MIB; size > limit; limit *= 2) part *= 2;
+  return part;
+}
+
+function folderOf(path: string): string {
+  const cut = path.lastIndexOf("/");
+  return cut <= 0 ? "/" : path.slice(0, cut);
+}
+
+export type UploadSession = {
+  uploadId: string;
+  /** The upload server to send the parts to. */
+  host: string;
+  partBytes: number;
+};
+
+/**
+ * Opens an upload: asks which upload server to use and reserves the file.
+ * Nothing shows up in the account until `finishUpload`.
+ */
+export async function startUpload(session: Session, path: string, size: number): Promise<UploadSession> {
+  const located = await call(session, "/rest/2.0/pcs/file", { method: "locateupload" });
+  const host = typeof located.host === "string" ? located.host : "";
+  if (!isTeraboxHost(host)) {
+    throw new TeraboxError("TeraBox did not name an upload server. Try again in a moment.", ERRNO_BAD_RESPONSE);
+  }
+  const partBytes = partBytesFor(size);
+  const body = await call(
+    session,
+    "/api/precreate",
+    {},
+    {
+      path,
+      autoinit: "1",
+      target_path: folderOf(path),
+      block_list: JSON.stringify(size > partBytes ? PLACEHOLDER_BLOCKS : PLACEHOLDER_BLOCKS.slice(0, 1)),
+      size: String(size),
+      local_mtime: String(Math.floor(Date.now() / 1000)),
+      file_limit_switch_v34: "true",
+    },
+  );
+  const uploadId = typeof body.uploadid === "string" ? body.uploadid : "";
+  if (!uploadId) throw new TeraboxError("TeraBox did not open the upload. Try again in a moment.", ERRNO_BAD_RESPONSE);
+  return { uploadId, host, partBytes };
+}
+
+/**
+ * Sends one part and returns the checksum TeraBox computed for it. Sending the
+ * same part twice is harmless, so a dropped connection is tried again.
+ */
+export async function uploadPart(
+  session: Session,
+  upload: { host: string; uploadId: string; path: string; part: number },
+  data: Uint8Array<ArrayBuffer>,
+): Promise<string> {
+  if (!isTeraboxHost(upload.host)) throw new TeraboxError("That is not a TeraBox upload server.", ERRNO_BAD_RESPONSE);
+  const url = new URL(`https://${upload.host}/rest/2.0/pcs/superfile2`);
+  const query = { method: "upload", ...BASE_PARAMS, path: upload.path, uploadid: upload.uploadId, partseq: String(upload.part) };
+  for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
+
+  const form = new FormData();
+  form.append("file", new Blob([data]), "blob");
+  const response = await fetchOrThrow(
+    url,
+    { method: "POST", headers: { Cookie: `ndus=${session.ndus}`, "User-Agent": USER_AGENT }, body: form },
+    WRITE_TIMEOUT_MS,
+    true,
+  );
+  const body = (await response.json().catch(() => null)) as Json | null;
+  const md5 = typeof body?.md5 === "string" ? body.md5 : "";
+  if (!response.ok || !md5) {
+    const code = Number(body?.error_code ?? body?.errno ?? response.status);
+    if (code === ERRNO_NOT_LOGGED_IN) throw new TeraboxError(describe(code), code);
+    throw new TeraboxError(`TeraBox's upload server refused part ${upload.part + 1} (error ${code}).`, ERRNO_BAD_RESPONSE);
+  }
+  return md5;
+}
+
+/**
+ * Turns the uploaded parts into a file. A taken name keeps both files (TeraBox
+ * adds the date to the new one) unless `overwrite` is set. Returns the path the
+ * file ended up at.
+ */
+export async function finishUpload(
+  session: Session,
+  upload: { uploadId: string; path: string; size: number; blocks: string[]; overwrite?: boolean },
+): Promise<{ path: string; name: string }> {
+  const body = await call(
+    session,
+    "/api/create",
+    { isdir: "0", rtype: upload.overwrite ? "3" : "1" },
+    {
+      path: upload.path,
+      size: String(upload.size),
+      uploadid: upload.uploadId,
+      target_path: folderOf(upload.path),
+      block_list: JSON.stringify(upload.blocks),
+      local_mtime: String(Math.floor(Date.now() / 1000)),
+    },
+  );
+  const path = typeof body.path === "string" && body.path ? body.path : upload.path;
+  return { path, name: path.slice(path.lastIndexOf("/") + 1) };
+}
+
+/* ───────────────────────────── Share links ───────────────────────────── */
+
+export type ShareRecord = {
+  id: string;
+  name: string;
+  link: string;
+  password: string;
+  /** Unix seconds. */
+  createdAt: number;
+  /** Unix seconds; 0 when the link never expires. */
+  expiresAt: number;
+  files: number;
+};
+
+/** TeraBox takes a share password of exactly four letters or digits. */
+export const SHARE_PASSWORD = /^[0-9a-zA-Z]{4}$/;
+/** The periods TeraBox offers, in days. 0 is "until cancelled". */
+export const SHARE_PERIODS = [0, 1, 7, 30];
+
+function httpsLink(value: unknown): string {
+  return typeof value === "string" && value.startsWith("https://") && URL.canParse(value) ? value : "";
+}
+
+/** Makes one public TeraBox link for the given files and folders. */
+export async function createShare(
+  session: Session,
+  paths: string[],
+  options: { password?: string; days: number },
+): Promise<{ id: string; link: string; expiresAt: number }> {
+  const password = options.password ?? "";
+  const body = await call(
+    session,
+    "/share/pset",
+    {},
+    {
+      schannel: password ? "4" : "0",
+      channel_list: "[]",
+      period: String(options.days),
+      path_list: JSON.stringify(paths),
+      pwd: password,
+    },
+  );
+  const link = httpsLink(body.link) || httpsLink(body.shorturl);
+  if (!link) throw new TeraboxError("TeraBox did not return a link for that share.", ERRNO_BAD_RESPONSE);
+  return { id: String(body.shareid ?? ""), link, expiresAt: Number(body.expiretime) || 0 };
+}
+
+const SHARE_PAGE = 100;
+const SHARE_PAGES = 10;
+
+/** Every link of the account that still works, newest first. */
+export async function listShares(session: Session): Promise<ShareRecord[]> {
+  const records: ShareRecord[] = [];
+  for (let page = 1; page <= SHARE_PAGES; page++) {
+    const body = await call(session, "/share/teratransfer/sharelist", { page_size: String(SHARE_PAGE), page: String(page) });
+    const data = (body.data ?? {}) as Json;
+    const list = Array.isArray(data.share_list) ? (data.share_list as Json[]) : [];
+    for (const item of list) {
+      // TeraBox keeps cancelled links in this list, marked with a status other than 0.
+      if (Number(item.status ?? 0) !== 0) continue;
+      const createdAt = Number(item.ctime) || 0;
+      const days = Number(item.expired_day) || 0;
+      records.push({
+        id: String(item.share_id ?? ""),
+        name: typeof item.name === "string" ? item.name : "",
+        link: httpsLink(item.surl),
+        password: typeof item.passwd === "string" ? item.passwd : "",
+        createdAt,
+        expiresAt: days > 0 ? createdAt + days * 86_400 : 0,
+        files: Number(item.file_cnt) || 0,
+      });
+    }
+    if (list.length < SHARE_PAGE || records.length >= (Number(data.Total) || 0)) break;
+  }
+  return records.filter((record) => record.id && record.link).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+const DIGITS = /^\d{1,20}$/;
+
+/** A list of TeraBox ids as JSON, written out as text so that long ids keep every digit. */
+function idList(ids: string[]): string {
+  const clean = ids.filter((id) => DIGITS.test(id));
+  if (clean.length === 0 || clean.length !== ids.length) throw new TeraboxError("That item is not known to TeraBox.", ERRNO_NOT_FOUND);
+  return `[${clean.join(",")}]`;
+}
+
+/** Turns links off. The files they pointed at are not touched. */
+export async function cancelShares(session: Session, ids: string[]): Promise<void> {
+  await call(session, "/share/cancel", {}, { shareid_list: idList(ids) });
+}
+
+/* ───────────────────────────── Recycle bin ───────────────────────────── */
+
+export type TrashRecord = {
+  id: string;
+  path: string;
+  name: string;
+  isDir: boolean;
+  size: number;
+  /** Unix seconds. */
+  deletedAt: number;
+  /** Days until TeraBox removes it for good. */
+  daysLeft: number;
+};
+
+export async function listTrash(session: Session): Promise<{ items: TrashRecord[]; truncated: boolean }> {
+  const items: TrashRecord[] = [];
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const body = await call(session, "/api/recycle/list", { num: String(PAGE_SIZE), page: String(page), order: "time", desc: "1" });
+    const list = Array.isArray(body.list) ? (body.list as Json[]) : [];
+    for (const item of list) {
+      const path = String(item.path ?? "");
+      items.push({
+        id: String(item.fs_id ?? ""),
+        path,
+        name: typeof item.server_filename === "string" && item.server_filename ? item.server_filename : path.slice(path.lastIndexOf("/") + 1),
+        isDir: Number(item.isdir) === 1,
+        size: Number(item.size) || 0,
+        deletedAt: Number(item.server_mtime) || 0,
+        daysLeft: Math.max(Number(item.leftTime) || 0, 0),
+      });
+    }
+    if (list.length < SMALLEST_PAGE_CAP) return { items, truncated: false };
+  }
+  return { items, truncated: true };
+}
+
+/** Puts items from the recycle bin back where they were. */
+export async function restoreTrash(session: Session, ids: string[]): Promise<void> {
+  await call(session, "/api/recycle/restore", {}, { fidlist: idList(ids) });
+}
+
+/** TeraBox's "db query error". Seen once for three bin items sent together, which then went one at a time. */
+const ERRNO_TRASH_BATCH = 31001;
+
+/** Removes items from the recycle bin for good. */
+export async function deleteTrash(session: Session, ids: string[]): Promise<void> {
+  try {
+    await call(session, "/api/recycle/delete", {}, { fidlist: idList(ids) });
+  } catch (error) {
+    if (!(error instanceof TeraboxError && error.errno === ERRNO_TRASH_BATCH) || ids.length < 2) throw error;
+    for (const id of ids) await call(session, "/api/recycle/delete", {}, { fidlist: idList([id]) });
+  }
+}
+
+const TRASH_BATCH = 100;
+
+/** Empties the account's recycle bin for good, a batch at a time. Returns how many items were removed. */
+export async function emptyTrash(session: Session): Promise<number> {
+  let removed = 0;
+  // Bounded, so a bin that keeps refilling cannot keep the request alive.
+  for (let round = 0; round < 50; round++) {
+    const { items } = await listTrash(session);
+    if (items.length === 0) break;
+    for (let from = 0; from < items.length; from += TRASH_BATCH) {
+      await deleteTrash(session, items.slice(from, from + TRASH_BATCH).map((item) => item.id));
+    }
+    removed += items.length;
+  }
+  return removed;
 }

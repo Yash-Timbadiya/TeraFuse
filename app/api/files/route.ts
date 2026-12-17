@@ -1,7 +1,6 @@
 import type { NextRequest } from "next/server";
-import { guard } from "@/lib/guard";
-import { fail, toIssue } from "@/lib/respond";
-import { readAccounts } from "@/lib/store";
+import { scoped, withBook } from "@/lib/accounts";
+import { toIssue } from "@/lib/respond";
 import { listDir, searchFiles, TeraboxError } from "@/lib/terabox";
 import type { AccountIssue, Entry, Listing } from "@/lib/types";
 import { normalizeDir } from "@/lib/paths";
@@ -11,28 +10,19 @@ import { normalizeDir } from "@/lib/paths";
  * of them at once. Accounts are read in parallel and fail independently: one
  * expired session becomes an entry in `issues`, not a failed request.
  */
-export async function GET(request: NextRequest) {
-  const blocked = guard(request);
-  if (blocked) return blocked;
-
-  const params = request.nextUrl.searchParams;
-  const scope = params.get("account") ?? "all";
-  const query = (params.get("q") ?? "").trim();
-  const dir = normalizeDir(params.get("dir"));
-
-  try {
-    const accounts = await readAccounts();
-    const targets = scope === "all" ? accounts : accounts.filter((a) => a.id === scope);
-    if (scope !== "all" && targets.length === 0) {
-      return Response.json({ error: "That account is not connected." }, { status: 404 });
-    }
+export function GET(request: NextRequest) {
+  return withBook(request, async (book) => {
+    const params = request.nextUrl.searchParams;
+    const scope = params.get("account") ?? "all";
+    const query = (params.get("q") ?? "").trim();
+    const dir = normalizeDir(params.get("dir"));
 
     const entries: Entry[] = [];
     const issues: AccountIssue[] = [];
     let truncated = false;
 
     await Promise.all(
-      targets.map(async (account) => {
+      scoped(book, scope).map(async (account) => {
         try {
           const result = query ? await searchFiles(account, query) : await listDir(account, dir);
           entries.push(...result.entries);
@@ -47,7 +37,5 @@ export async function GET(request: NextRequest) {
 
     const listing: Listing = { entries, issues, truncated };
     return Response.json(listing);
-  } catch (error) {
-    return fail(error);
-  }
+  });
 }

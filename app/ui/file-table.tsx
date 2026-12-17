@@ -8,16 +8,11 @@ import {
   Braces,
   Copy,
   Download,
-  File,
-  FileArchive,
-  FileText,
-  Film,
-  Folder,
+  ExternalLink,
   FolderInput,
   FolderOpen,
-  Image as ImageIcon,
+  Link2,
   MoreHorizontal,
-  Music,
   Pencil,
   Trash2,
   type LucideIcon,
@@ -58,9 +53,10 @@ import type { Tree } from "@/lib/walk";
 import { load, send } from "../client/data";
 import { useQueueDownloads } from "../client/downloads";
 import { exportUrl, useExport } from "../client/export";
-import { formatBytes, formatCount, formatDay, formatMoment, KIND_LABELS, kindOf, tint, type Kind } from "../client/format";
+import { formatBytes, formatCount, formatDay, formatMoment, KIND_LABELS, kindOf, tint, viewerFor, type Kind } from "../client/format";
 import { useHub, type Pending, type Subject } from "../client/hub-context";
-import { linkTo, parentOf, type Place } from "../client/place";
+import { KIND_ICONS } from "./kind-icons";
+import { go, linkTo, parentOf, streamUrl, type Place } from "../client/place";
 import { Confirm } from "./confirm";
 
 export type Row = {
@@ -106,15 +102,7 @@ export function toRows(entries: Entry[], mergeFolders: boolean): Row[] {
 
 const KIND_ORDER: Kind[] = ["folder", "video", "image", "audio", "archive", "document", "file"];
 const KIND_OPTIONS = KIND_ORDER.map((value) => ({ label: KIND_LABELS[value], value }));
-export const KIND_ICONS: Record<Kind, LucideIcon> = {
-  folder: Folder,
-  video: Film,
-  image: ImageIcon,
-  audio: Music,
-  archive: FileArchive,
-  document: FileText,
-  file: File,
-};
+export { KIND_ICONS };
 
 function tabLabel(kind: Kind): string {
   if (kind === "audio" || kind === "file") return KIND_LABELS[kind];
@@ -447,7 +435,10 @@ function useDelete(subject: Subject) {
       body: JSON.stringify({ op: "delete", accountId: subject.accountId, path: subject.path }),
     });
     if (!result.ok) return result.error;
-    toast.success(`“${subject.name}” moved to the recycle bin`, { description: `In the TeraBox recycle bin of ${owner}.` });
+    toast.success(`“${subject.name}” moved to the recycle bin`, {
+      description: `Of ${owner}. It can be restored from there.`,
+      action: { label: "Open bin", onClick: () => go({ bin: true }) },
+    });
     refresh();
   }
 
@@ -456,7 +447,7 @@ function useDelete(subject: Subject) {
       open={asking}
       onOpenChange={setAsking}
       title={`Delete “${subject.name}”?`}
-      description={`${subject.isDir ? "The folder and everything in it go" : "It goes"} to the TeraBox recycle bin of ${owner}, where it can be restored from the TeraBox website.`}
+      description={`${subject.isDir ? "The folder and everything in it go" : "It goes"} to the recycle bin of ${owner}. It can be restored from there until TeraBox empties it.`}
       action="Delete"
       busyAction="Deleting…"
       run={run}
@@ -539,20 +530,7 @@ function FileDetails({ row, place, children }: { row: Row; place: Place; childre
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col gap-5 overflow-y-auto overscroll-contain px-4 text-sm">
-            {row.entry.thumb ? (
-              // Signed, short-lived URLs on TeraBox's own hosts: nothing for next/image to optimise or cache.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={row.entry.thumb}
-                alt=""
-                className="aspect-video w-full rounded-lg bg-muted object-cover outline -outline-offset-1 outline-black/10 dark:outline-white/10"
-                referrerPolicy="no-referrer"
-              />
-            ) : (
-              <div className="flex aspect-video w-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                <Icon className="size-10" aria-hidden="true" />
-              </div>
-            )}
+            <Preview row={row} icon={Icon} />
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3">
               <dt className="text-muted-foreground">Size</dt>
               <dd className="font-medium tabular-nums">{formatBytes(row.size)}</dd>
@@ -588,15 +566,21 @@ function FileDetails({ row, place, children }: { row: Row; place: Place; childre
             )}
           </div>
           <DrawerFooter>
-            <Button
-              onClick={() => {
-                setOpen(false);
-                void queue([{ accountId: row.entry.accountId, path: row.path, name: row.name, size: row.size, isDir: false }]);
-              }}
-            >
-              <Download />
-              Download
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={() => {
+                  setOpen(false);
+                  void queue([{ accountId: row.entry.accountId, path: row.path, name: row.name, size: row.size, isDir: false }]);
+                }}
+              >
+                <Download />
+                Download
+              </Button>
+              <Button variant="outline" onClick={() => change({ kind: "share", subject })}>
+                <Link2 />
+                Share
+              </Button>
+            </div>
             <ButtonGroup className="w-full *:flex-1">
               <Button variant="outline" onClick={() => change({ kind: "rename", subject })}>
                 <Pencil />
@@ -633,6 +617,58 @@ function FileDetails({ row, place, children }: { row: Row; place: Place; childre
   );
 }
 
+/**
+ * The top of a file's details: a player for video and sound the browser can
+ * play, the picture for an image, and the file's own kind of icon otherwise.
+ * What plays or opens is passed through from TeraBox by this app's server, so
+ * a video can be watched from any point without downloading it first.
+ */
+function Preview({ row, icon: Icon }: { row: Row; icon: LucideIcon }) {
+  const viewer = viewerFor(row.name);
+  const source = streamUrl(row.entry.accountId, row.path);
+  const frame = "aspect-video w-full rounded-lg bg-muted outline -outline-offset-1 outline-black/10 dark:outline-white/10";
+  // TeraBox names a picture for kinds it has none for; one that does not load gives way to the icon.
+  const [broken, setBroken] = useState(false);
+  const picture = broken ? undefined : (row.entry.preview ?? row.entry.thumb);
+
+  return (
+    <div className="grid gap-2">
+      {viewer === "video" ? (
+        <video className={`${frame} bg-black object-contain`} controls preload="none" playsInline poster={picture} src={source}>
+          <track kind="captions" />
+        </video>
+      ) : picture ? (
+        // Signed, short-lived URLs on TeraBox's own hosts: nothing for next/image to optimise or cache.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={picture}
+          alt=""
+          className={`${frame} ${viewer === "image" ? "object-contain" : "object-cover"}`}
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+        />
+      ) : (
+        <div className={`${frame} flex items-center justify-center text-muted-foreground`}>
+          <Icon className="size-10" aria-hidden="true" />
+        </div>
+      )}
+      {viewer === "audio" && (
+        <audio className="w-full" controls preload="none" src={source}>
+          <track kind="captions" />
+        </audio>
+      )}
+      {viewer && (
+        <Button asChild variant="outline" size="sm" className="w-fit">
+          <a href={source} target="_blank" rel="noreferrer">
+            <ExternalLink />
+            {viewer === "image" ? "Open the full picture" : viewer === "page" ? "Open in a new tab" : "Open the player in a new tab"}
+          </a>
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function RowActions({ row, place }: { row: Row; place: Place }) {
   const { accounts } = useHub();
   const queue = useQueueDownloads();
@@ -657,13 +693,19 @@ function RowActions({ row, place }: { row: Row; place: Place }) {
               </Button>
             </DropdownMenuTrigger>
           </TooltipTrigger>
-          <TooltipContent side="left">Download, rename, move…</TooltipContent>
+          <TooltipContent side="left">Download, share, rename…</TooltipContent>
         </Tooltip>
         <DropdownMenuContent align="end" className="w-52" onCloseAutoFocus={focusBar}>
           <DropdownMenuItem onSelect={download}>
             <Download />
             {row.isDir ? "Download folder" : "Download"}
           </DropdownMenuItem>
+          {single && (
+            <DropdownMenuItem onSelect={() => openBar({ kind: "share", subject })}>
+              <Link2 />
+              Share…
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => copyPath(row.path)}>
             <Copy />
             Copy path
