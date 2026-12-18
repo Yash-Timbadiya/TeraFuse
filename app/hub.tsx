@@ -27,8 +27,8 @@ import { SiteHeader } from "./ui/site-header";
 
 /** The sizes dashboard-01 uses: a wide sidebar and a 48px header. */
 const FRAME = {
-  "--sidebar-width": "calc(var(--spacing) * 72)",
-  "--header-height": "calc(var(--spacing) * 12)",
+  "--sidebar-width": "calc(var(--spacing) * 64)",
+  "--header-height": "calc(var(--spacing) * 15)",
 } as CSSProperties;
 
 /** Asks for folders instead of files. Not in React's own list of input attributes. */
@@ -185,10 +185,10 @@ export default function Hub() {
       <SidebarProvider style={FRAME}>
         {/* The sidebar's own provider shows tooltips at once; elsewhere they wait a moment, then follow each other at once. */}
         <TooltipProvider delayDuration={400}>
-          <Rail place={place} variant="inset" />
-          <SidebarInset className="min-w-0">
+          <Rail place={place} variant="sidebar" />
+          <SidebarInset className="min-w-0 bg-canvas [&_[data-slot=card]]:shadow-none">
             <SiteHeader place={place} onSearch={() => setSearching(true)} />
-            <div className="@container/main flex flex-1 flex-col gap-4 px-4 py-4 md:gap-6 md:py-6 lg:px-6">{view}</div>
+            <div className="@container/main mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-4 px-4 py-6 md:gap-5 lg:px-8 lg:py-8">{view}</div>
           </SidebarInset>
           <CommandMenu place={place} open={searching} onOpenChange={setSearching} />
         </TooltipProvider>

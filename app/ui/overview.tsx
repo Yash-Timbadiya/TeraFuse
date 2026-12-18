@@ -19,7 +19,7 @@ import { toRows } from "./file-table";
 import { FolderIllustration } from "./illustrations";
 
 type Read = { account: PublicAccount; quota: Quota | null };
-const SUMMARY_TILE = "flex min-h-32 min-w-0 flex-col gap-2.5 bg-card p-3 text-card-foreground @xl/main:p-4";
+const SUMMARY_TILE = "flex min-h-32 min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 text-card-foreground @xl/main:p-5";
 
 /** Every account's quota. Accounts that can't be read come back with `quota: null`. */
 function useQuotas(): Read[] {
@@ -54,18 +54,18 @@ function Summary({
   return (
     <div className={SUMMARY_TILE}>
       <div className="flex min-h-7 items-center gap-2 text-xs leading-tight font-medium text-muted-foreground">
-        <span className="grid size-7 shrink-0 place-items-center rounded-md border bg-secondary/50 text-link">
+        <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-link/10 text-link">
           <Icon aria-hidden="true" className="size-3.5" />
         </span>
         {label}
       </div>
       <div className="grid gap-1">
-        <div className="text-xl leading-tight font-semibold tracking-tight tabular-nums @xl/main:text-2xl">{value}</div>
+        <div className="text-xl leading-tight font-semibold tracking-tight tabular-nums @xl/main:text-3xl">{value}</div>
         <div className="text-xs leading-snug text-muted-foreground">{note}</div>
       </div>
       {meter !== undefined && (
         <div className="mt-auto h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-          <div className="size-full origin-left bg-success motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-linear" style={{ transform: `scaleX(${Math.max(0, Math.min(meter, 1))})` }} />
+          <div className="size-full origin-left bg-link motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-linear" style={{ transform: `scaleX(${Math.max(0, Math.min(meter, 1))})` }} />
         </div>
       )}
     </div>
@@ -83,6 +83,7 @@ export function FreeSpaceCard() {
       icon={HardDrive}
       label="Free space"
       value={readable.length === 0 ? "Unknown" : formatBytes(Math.max(total - used, 0))}
+      meter={total > 0 ? Math.max(0, total - used) / total : undefined}
       note={unread > 0 ? `${formatCount(unread, "account")} unavailable` : `of ${formatBytes(total)} total`}
     />
   );

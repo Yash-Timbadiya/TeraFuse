@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { formatBytes, formatShare, formatSpeed, tint } from "../client/format";
 import { Logo } from "../ui/logo";
 import { EASE_OUT } from "./motion";
-import { Glow, Mockup, MockupFrame } from "./parts";
+import { Mockup, MockupFrame } from "./parts";
 
 /*
  * The hero's product shot: not a screenshot but a small working copy of the
@@ -216,9 +216,9 @@ export function DashboardPreview() {
 
   return (
     <div className="relative isolate mx-auto w-full max-w-5xl">
-      <Glow />
-      <MockupFrame className="flex-col shadow-lg motion-safe:animate-rise motion-safe:[animation-delay:220ms]">
-        <Mockup className="block">
+      <p className="mb-3 text-center text-xs font-medium text-muted-foreground">Interactive demo &middot; Sample files only</p>
+      <MockupFrame className="flex-col border bg-card p-1 sm:p-1.5 motion-safe:animate-rise motion-safe:[animation-delay:220ms]">
+        <Mockup className="block shadow-none">
           <div
             ref={root}
             role="group"
@@ -229,7 +229,7 @@ export function DashboardPreview() {
               {/* Sidebar */}
               <aside
                 className={cn(
-                  "hidden shrink-0 overflow-hidden transition-[width] duration-200 ease-(--ease-out) @3xl:block",
+                  "hidden shrink-0 overflow-hidden border-r bg-sidebar transition-[width] duration-200 ease-(--ease-out) @3xl:block",
                   open ? "w-52" : "w-2",
                 )}
               >
@@ -247,7 +247,7 @@ export function DashboardPreview() {
                     onClick={() => setAccounts((list) => [...list, SPARE])}
                     className={cn(
                       press,
-                      "flex h-7 items-center gap-2 rounded-md bg-primary px-2.5 font-medium text-primary-foreground hover:bg-primary/90 disabled:bg-muted disabled:text-muted-foreground",
+                      "flex h-7 items-center gap-2 rounded-md bg-primary px-2.5 font-medium text-primary-foreground hover:bg-primary-hover disabled:bg-muted disabled:text-muted-foreground",
                     )}
                   >
                     {connected ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
@@ -301,9 +301,9 @@ export function DashboardPreview() {
                 </div>
               </aside>
 
-              {/* The inset panel */}
-              <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background @3xl:my-2 @3xl:mr-2 @3xl:rounded-xl @3xl:border">
-                <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+              {/* Drive workspace */}
+              <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-canvas">
+                <header className="flex h-11 shrink-0 items-center gap-2 border-b bg-card px-3">
                   <button
                     type="button"
                     aria-label={open ? "Hide the sidebar" : "Show the sidebar"}

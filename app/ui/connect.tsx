@@ -16,6 +16,7 @@ import type { Connected, PublicAccount, QrStart, QrStep } from "@/lib/types";
 import { send } from "../client/data";
 import { useHub } from "../client/hub-context";
 import { go, hrefFor } from "../client/place";
+import { DrivePaths } from "./drive-paths";
 import { ConnectionIllustration } from "./illustrations";
 
 const Key = Kbd;
@@ -74,65 +75,74 @@ export function Connect() {
   }
 
   return (
-    <>
-      <div className="max-w-2xl">
-        <h1 className="text-2xl font-semibold tracking-tight">{first ? "Connect your first TeraBox account" : "Connect another account"}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {first
-            ? "Sign in to a TeraBox account and its files show up here. You can add more accounts afterwards."
-            : "Every account you add joins the same list of files."}
-        </p>
+    <div className="mx-auto w-full max-w-4xl @3xl/main:pt-10">
+      <div className="relative isolate mb-7 text-center">
+        <h1 className="mx-auto max-w-[20ch] text-3xl leading-tight font-bold tracking-tight text-balance @3xl/main:text-4xl">
+          {done ? "Account connected" : full ? "Account limit reached" : first ? "Connect your first TeraBox account" : "Connect another account"}
+        </h1>
+        {!done && !full && (
+          <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-balance text-muted-foreground">
+            {first ? "Choose a sign-in method to see your files here. You can add more accounts at any time." : "Files from this account will appear alongside your other files."}
+          </p>
+        )}
       </div>
 
-      <Card className="max-w-4xl shadow-xs">
-        <CardContent>
-          {done ? (
-            <Done result={done} another={() => setDone(null)} full={full} />
-          ) : full ? (
-            <Alert>
-              <CircleAlert />
-              <AlertDescription>
-                This browser already has {config.accountLimit} accounts connected, which is the most this site allows. Disconnect one from the
-                sidebar to add another.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <Tabs value={method} onValueChange={setMethod} className="gap-6">
-              <TabsList className="w-full sm:w-fit">
-                <TabsTrigger value="qr">
-                  <QrCode />
-                  QR code
-                </TabsTrigger>
-                {config.passwordLogin && (
-                  <TabsTrigger value="password">
-                    <Mail />
-                    <span className="sm:hidden">Password</span>
-                    <span className="max-sm:hidden">Email and password</span>
+      <div className="relative isolate">
+        {!done && !full && (
+          <div className="hidden @3xl/main:block [--path-offset:40px]">
+            <DrivePaths />
+          </div>
+        )}
+        <Card className="relative gap-0 shadow-none @2xl/main:py-8">
+          <CardContent className="px-3 @lg/main:px-6 @2xl/main:px-8">
+            {done ? (
+              <Done result={done} another={() => setDone(null)} full={full} />
+            ) : full ? (
+              <Alert>
+                <CircleAlert />
+                <AlertDescription>
+                  This browser already has {config.accountLimit} accounts connected, which is the most this site allows. Disconnect one from the
+                  sidebar to add another.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <Tabs value={method} onValueChange={setMethod} className="gap-7">
+                <TabsList aria-label="Sign-in method" className="mx-auto w-full @lg/main:w-fit [&_button]:px-2 [&_button]:text-xs @lg/main:[&_button]:px-4 @lg/main:[&_button]:text-sm @max-sm/main:[&_svg]:hidden">
+                  <TabsTrigger value="qr">
+                    <QrCode />
+                    QR code
                   </TabsTrigger>
-                )}
-                <TabsTrigger value="cookie">
-                  <KeyRound />
-                  <span className="sm:hidden">Cookie</span>
-                  <span className="max-sm:hidden">Session cookie</span>
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="qr">
-                <QrSignIn onConnected={connected} others={config.passwordLogin ? "your email and password, or a session cookie" : "a session cookie"} />
-              </TabsContent>
-              {config.passwordLogin && (
-                <TabsContent value="password">
-                  <PasswordSignIn onConnected={connected} hosted={config.hosted} />
+                  {config.passwordLogin && (
+                    <TabsTrigger value="password">
+                      <Mail />
+                      <span className="@2xl/main:hidden">Password</span>
+                      <span className="hidden @2xl/main:inline">Email and password</span>
+                    </TabsTrigger>
+                  )}
+                  <TabsTrigger value="cookie">
+                    <KeyRound />
+                    <span className="@2xl/main:hidden">Cookie</span>
+                    <span className="hidden @2xl/main:inline">Session cookie</span>
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="qr">
+                  <QrSignIn onConnected={connected} others={config.passwordLogin ? "your email and password, or a session cookie" : "a session cookie"} />
                 </TabsContent>
-              )}
-              <TabsContent value="cookie">
-                <CookieSignIn onConnected={connected} />
-              </TabsContent>
-            </Tabs>
-          )}
-        </CardContent>
-      </Card>
+                {config.passwordLogin && (
+                  <TabsContent value="password">
+                    <PasswordSignIn onConnected={connected} hosted={config.hosted} />
+                  </TabsContent>
+                )}
+                <TabsContent value="cookie">
+                  <CookieSignIn onConnected={connected} />
+                </TabsContent>
+              </Tabs>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
-      <div className="flex max-w-4xl gap-2 text-xs text-muted-foreground">
+      <div className="mx-auto mt-5 flex max-w-2xl gap-2 text-xs leading-relaxed text-muted-foreground">
         <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         <p>
           {config.hosted
@@ -140,7 +150,7 @@ export function Connect() {
             : "Signing in gives TeraFuse a TeraBox session. It is stored on this computer and only sent to TeraBox."}
         </p>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -149,7 +159,7 @@ function Steps({ steps }: { steps: Step[] }) {
     <ol className="grid content-start gap-3">
       {steps.map((step, index) => (
         <li key={index} className="flex gap-3">
-          <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-md border bg-muted/50 text-xs font-medium text-muted-foreground tabular-nums">
+          <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-full bg-link/10 text-xs font-semibold text-link tabular-nums">
             {index + 1}
           </span>
           <div className="grid gap-0.5">
@@ -242,9 +252,9 @@ function QrSignIn({ onConnected, others }: { onConnected: (result: Connected) =>
   }
 
   return (
-    <div className="grid items-start gap-6 @2xl/main:grid-cols-[auto_minmax(0,1fr)] @2xl/main:gap-10">
+    <div className="mx-auto grid max-w-2xl items-start gap-6 @2xl/main:grid-cols-[auto_minmax(0,1fr)] @2xl/main:gap-10">
       <div className="grid justify-items-center gap-3 @2xl/main:justify-items-start">
-        <div className="grid size-52 place-items-center overflow-hidden rounded-xl border bg-white p-2">
+        <div className="grid size-52 place-items-center ring-4 ring-link/5 overflow-hidden rounded-xl border bg-white p-2">
           {view.step === "code" ? (
             // A data URL made by the server from TeraBox's code: nothing for next/image to optimise.
             // eslint-disable-next-line @next/next/no-img-element

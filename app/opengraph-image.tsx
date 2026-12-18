@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { HOSTED } from "@/lib/config";
 
-export const alt = "TeraFuse: every TeraBox account in one drive, with fast downloads";
+export const alt = "TeraFuse - Manage multiple TeraBox accounts in one drive";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -23,7 +23,7 @@ export default async function Image() {
           padding: 72,
           color: "#fafafa",
           backgroundColor: "#0a0a0a",
-          backgroundImage: "radial-gradient(900px 420px at 50% 115%, rgba(35,129,252,0.45), rgba(10,10,10,0))",
+          backgroundImage: "radial-gradient(900px 420px at 50% 115%, rgba(250,105,0,0.38), rgba(10,10,10,0))",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
@@ -32,7 +32,7 @@ export default async function Image() {
           TeraFuse
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex", fontSize: 84, fontWeight: 700, lineHeight: 1.05, letterSpacing: -3 }}>Every TeraBox account, one fast drive</div>
+          <div style={{ display: "flex", fontSize: 84, fontWeight: 700, lineHeight: 1.05, letterSpacing: -3 }}>Your TeraBox files, together in one drive.</div>
           <div style={{ display: "flex", fontSize: 32, color: "#a1a1aa" }}>
             {HOSTED ? "Free and open source. No sign-up, nothing to install." : "Free, open source, runs on your computer"}
           </div>

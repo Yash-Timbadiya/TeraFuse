@@ -11,7 +11,7 @@ export function Section({ className, ...props }: React.ComponentProps<"section">
   return <section className={cn("line-b landing-gutter py-14 sm:py-20 lg:py-24", className)} {...props} />;
 }
 
-/** Two soft radial lights in the action blue. Decoration only. */
+/** Two soft radial lights in the primary colour. Decoration only. */
 export function Glow({ placement = "top", className }: { placement?: "top" | "bottom"; className?: string }) {
   return (
     <div className={cn("pointer-events-none absolute w-full", placement === "top" ? "top-0" : "bottom-0", className)} aria-hidden="true">

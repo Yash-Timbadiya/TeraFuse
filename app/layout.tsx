@@ -27,19 +27,6 @@ export const metadata: Metadata = {
   category: "technology",
   // Public pages may be indexed. The dashboard and the API opt out (app/dashboard/page.tsx, app/robots.ts).
   robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
-  openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    locale: "en",
-    url: "/",
-    title: "TeraFuse: every TeraBox account in one drive, with fast downloads",
-    description: SITE_DESCRIPTION,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "TeraFuse: every TeraBox account in one drive, with fast downloads",
-    description: SITE_DESCRIPTION,
-  },
   formatDetection: { telephone: false, email: false, address: false },
 };
 
@@ -63,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     // The script above adds a class to <html> before React hydrates.
     <html lang="en" className={sans.variable} suppressHydrationWarning>
       <head>
+        <link rel="alternate" type="text/plain" title="TeraFuse site guide" href="/llms.txt" />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="font-sans">{children}</body>

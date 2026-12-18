@@ -42,7 +42,7 @@ export function Browser({ place }: { place: Place }) {
     <>
       <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight break-words text-balance">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight @xl/main:text-3xl break-words text-balance">{title}</h1>
           {place.q ? (
             <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
               File names with
@@ -112,7 +112,7 @@ export function Browser({ place }: { place: Place }) {
       </div>
 
       {!place.q && (
-        <div role="group" aria-label="Drive summary" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-xs @3xl/main:grid-cols-4">
+        <div role="group" aria-label="Drive summary" className="grid grid-cols-2 gap-3 @xl/main:gap-4 @3xl/main:grid-cols-4">
           <Suspense fallback={<CardWait />}>
             <FreeSpaceCard />
           </Suspense>

@@ -1,82 +1,112 @@
 import Link from "next/link";
-import { Lock } from "lucide-react";
+import { ArrowRight, ArrowUp, ArrowUpRight, FileText, Folder, Image as ImageIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HOSTED } from "@/lib/config";
 import { Logo } from "../ui/logo";
 import { ThemeToggle } from "../ui/theme-toggle";
-import { HOSTED } from "@/lib/config";
+import { POLICIES } from "./public-pages";
 import { REPO } from "./site";
 
-/** The site footer, shared by the home page and the legal pages. */
-export function Footer() {
+const groups = [
+  {
+    title: "Product",
+    links: [
+      { title: "Dashboard", path: "/dashboard" },
+      { title: "Features", path: "/#features" },
+      { title: "Downloads", path: "/#downloads" },
+      { title: HOSTED ? "Connect an account" : "Installation", path: "/#setup" },
+    ],
+  },
+  {
+    title: "Resources",
+    links: [
+      { title: "FAQ", path: "/#faq" },
+      { title: "Source code", path: REPO },
+      { title: "Report an issue", path: `${REPO}/issues` },
+      { title: "MIT license", path: `${REPO}/blob/main/LICENSE` },
+    ],
+  },
+  { title: "Policies & safety", links: POLICIES },
+];
+
+function ConnectBanner() {
   return (
-    <footer className="w-full bg-background landing-gutter">
-      <div className="mx-auto max-w-container pt-12 pb-4">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 md:grid-cols-5">
-          <div className="col-span-2 flex flex-col gap-3 sm:col-span-4 md:col-span-1">
-            <div className="flex items-center gap-2">
-              <Logo className="h-5 w-auto text-brand" />
-              <span className="text-xl font-bold">TeraFuse</span>
-            </div>
-            <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-              {HOSTED
-                ? "Your sessions stay in your browser, encrypted, and are used only to reach TeraBox."
-                : "Your sessions stay on this computer and go only to TeraBox."}
-            </p>
-          </div>
-          {[
-            {
-              title: "Product",
-              links: [
-                { text: "Dashboard", href: "/dashboard" },
-                HOSTED ? { text: "Shared links", href: "/dashboard?shares=1" } : { text: "Downloads", href: "/dashboard?downloads=1" },
-                { text: "Setup", href: "/#setup" },
-              ],
-            },
-            {
-              title: "Project",
-              links: [
-                { text: "GitHub", href: REPO },
-                { text: "Report a problem", href: `${REPO}/issues` },
-              ],
-            },
-            {
-              title: "Help",
-              links: [
-                { text: "Questions", href: "/#faq" },
-                { text: "Connect an account", href: "/dashboard?connect=1" },
-                { text: "Security and limits", href: `${REPO}#security-and-limits` },
-              ],
-            },
-            {
-              title: "Legal",
-              links: [
-                { text: "Terms of use", href: "/terms" },
-                { text: "Privacy", href: "/privacy" },
-                { text: "MIT licence", href: `${REPO}/blob/main/LICENSE` },
-              ],
-            },
-          ].map((column) => (
-            <div key={column.title} className="flex flex-col gap-4">
-              <h3 className="pt-1 font-semibold">{column.title}</h3>
-              {column.links.map((link) =>
-                link.href.startsWith("http") ? (
-                  <a key={link.text} href={link.href} target="_blank" rel="noreferrer" className="text-sm text-muted-foreground hover:text-foreground">
-                    {link.text}
-                  </a>
-                ) : (
-                  <Link key={link.text} href={link.href} className="text-sm text-muted-foreground hover:text-foreground">
-                    {link.text}
-                  </Link>
-                ),
-              )}
-            </div>
+    <div className="flex flex-col items-start gap-6 border-b py-10 sm:flex-row sm:items-center sm:justify-between sm:py-12">
+      <div className="flex items-center gap-7">
+        <div aria-hidden="true" className="relative hidden h-16 w-28 shrink-0 lg:block">
+          {[ImageIcon, FileText, Folder].map((Icon, index) => (
+            <span
+              key={index}
+              className="absolute grid size-14 place-items-center rounded-xl border bg-card text-link first:-rotate-12 nth-2:left-7 nth-2:-top-2 last:right-0 last:rotate-12 last:border-brand last:bg-primary last:text-primary-foreground"
+            >
+              <Icon className="size-6" />
+            </span>
           ))}
         </div>
-        <div className="mt-8 flex flex-col items-center justify-between gap-4 border-t pt-4 text-xs text-muted-foreground sm:flex-row">
-          <p>© 2026 TeraFuse contributors. Not affiliated with or endorsed by TeraBox.</p>
-          <div className="flex items-center gap-2">
-            <span>Theme</span>
-            <ThemeToggle variant="ghost" size="icon-sm" />
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">Start with one account.</h2>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+            Add the rest whenever you like. Your files stay where they are.
+          </p>
+        </div>
+      </div>
+      <Button asChild size="lg" className="h-11 rounded-full has-[>svg]:px-5">
+        <Link href="/dashboard">Open dashboard <ArrowRight /></Link>
+      </Button>
+    </div>
+  );
+}
+
+export function Footer({ showAction = false }: { showAction?: boolean }) {
+  return (
+    <footer className="landing-gutter border-t bg-canvas">
+      <div className="mx-auto max-w-6xl">
+        {showAction && <ConnectBanner />}
+        <div className="grid gap-10 py-12 lg:grid-cols-[1fr_2fr] lg:py-16">
+          <div>
+            <Link href="/" className="inline-flex items-center gap-2.5 text-xl font-bold tracking-tight">
+              <Logo className="w-7 text-brand" />
+              TeraFuse
+            </Link>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">
+              An open source file manager for multiple TeraBox accounts. Independent of TeraBox.
+            </p>
+            <div className="mt-4 flex items-center gap-2 text-sm">
+              <span className="rounded-md bg-primary-soft px-2.5 py-1 text-xs font-medium text-link">
+                {HOSTED ? "Hosted edition" : "Local edition"}
+              </span>
+              <ThemeToggle variant="ghost" size="icon-sm" />
+            </div>
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
+            {groups.map(({ title, links }) => (
+              <div key={title}>
+                <h2 className="mb-4 text-sm font-semibold">{title}</h2>
+                <ul className="space-y-3 text-sm text-muted-foreground">
+                  {links.map(({ title, path }) => (
+                    <li key={path}>
+                      {path.startsWith("https:") ? (
+                        <a href={path} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-link">
+                          {title} <ArrowUpRight className="size-3.5" />
+                        </a>
+                      ) : (
+                        <Link href={path} className="hover:text-link">{title}</Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t py-5 text-xs text-muted-foreground">
+          <p>© 2026 TeraFuse contributors</p>
+          <div className="flex items-center gap-5">
+            <a href="/sitemap.xml" className="hover:text-link">Sitemap</a>
+            <a href="/llms.txt" className="hover:text-link">LLMs.txt</a>
+            <a href="#top" className="inline-flex items-center gap-1.5 hover:text-link">
+              Back to top <ArrowUp className="size-3.5" />
+            </a>
           </div>
         </div>
       </div>

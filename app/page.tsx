@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "./_landing/public-pages";
 import Link from "next/link";
 import { ArrowRight, FolderArchive, FolderInput, Gauge, MonitorPlay, RotateCcw } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { DIRECT_LINKS, HOSTED } from "@/lib/config";
+import { DrivePaths } from "./ui/drive-paths";
 import { DashboardPreview } from "./_landing/dashboard-preview";
 import { CopyCommand } from "./_landing/copy-command";
 import { FeatureBento } from "./_landing/feature-bento";
@@ -12,17 +13,12 @@ import { CountUp, MotionRoot, Reveal, RevealItem } from "./_landing/motion";
 import { Footer } from "./_landing/footer";
 import { Navbar } from "./_landing/navbar";
 import { REPO, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./_landing/site";
-import { Glow, Section } from "./_landing/parts";
-import { GitHubMark } from "./ui/github-mark";
+import { Section } from "./_landing/parts";
 import { ManifoldFigure } from "./_landing/figures/manifold/figure";
 import { PiecesFigure } from "./_landing/figures/pieces/figure";
 import { TowerFigure } from "./_landing/figures/tower/figure";
 
-export const metadata: Metadata = {
-  title: { absolute: "TeraFuse: every TeraBox account in one drive, with fast downloads" },
-  description: SITE_DESCRIPTION,
-  alternates: { canonical: "/" },
-};
+export const metadata = publicMetadata("/");
 
 /** Every figure here is from the README's measured test, December 2026, on two free accounts. */
 const STATS = [
@@ -128,7 +124,18 @@ const JSON_LD = {
       inLanguage: "en",
     },
     {
+      "@type": "WebPage",
+      "@id": `${SITE_URL}/#home`,
+      url: `${SITE_URL}/`,
+      name: "Manage multiple TeraBox accounts in one drive",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": `${SITE_URL}/#software` },
+      inLanguage: "en",
+    },
+    {
       "@type": "SoftwareApplication",
+      sameAs: REPO,
+      featureList: ["Multi-account search", "Folder sharing", "Parallel downloads", "File uploads"],
       "@id": `${SITE_URL}/#software`,
       name: SITE_NAME,
       description: SITE_DESCRIPTION,
@@ -155,63 +162,64 @@ export default function Home() {
   return (
     <TooltipProvider delayDuration={400}>
       <MotionRoot>
-      <div className="min-h-dvh w-full bg-background text-foreground">
+      <div id="top" className="min-h-dvh w-full bg-background text-foreground">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }} />
         <Navbar />
 
-        <main>
-          <Section className="overflow-hidden pt-10 pb-12 sm:pt-14 sm:pb-16 lg:pt-18 lg:pb-20">
-            <div className="mx-auto flex max-w-container flex-col gap-8 lg:gap-12">
-              <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-12">
-                <div className="flex flex-col items-start gap-5">
-                  <h1 className="max-w-xl text-[clamp(2.55rem,5.4vw,4.7rem)] leading-[1.04] font-semibold tracking-[-0.06em] text-balance">
-                    One drive for all your TeraBox accounts.
-                  </h1>
-                  <p className="max-w-md text-base text-pretty text-muted-foreground sm:text-lg">
-                    {HOSTED
-                      ? "Browse every account together, and upload, share and download from one place. Free, open source, and nothing to install."
-                      : "Browse every account together and download large files over parallel connections. Free, open source, and runs on your computer."}
-                  </p>
-                  <div className="flex flex-wrap gap-3">
-                    <Button asChild size="lg">
-                      <Link href="/dashboard">
-                        Open dashboard
-                        <ArrowRight />
-                      </Link>
-                    </Button>
-                    <Button asChild size="lg" variant="glow">
-                      <a href={REPO} target="_blank" rel="noreferrer">
-                        <GitHubMark />
-                        GitHub
-                      </a>
-                    </Button>
-                  </div>
-                </div>
-                <TowerFigure className="relative z-10 mx-auto w-full max-w-md lg:max-w-xl" />
+        <main className="-mt-18 sm:-mt-19">
+          <Section className="drive-hero overflow-hidden pt-32 pb-10 sm:pt-40 sm:pb-16 lg:pt-44 lg:pb-16">
+            <div className="relative mx-auto max-w-container">
+              <div className="mx-auto flex max-w-5xl flex-col items-center text-center motion-safe:animate-rise">
+                <h1 className="text-[clamp(2.35rem,6vw,5rem)] leading-[1.06] font-bold tracking-[-0.055em] text-balance">
+                  Your TeraBox files,<br />
+                  <span className="text-brand-display">together in one drive.</span>
+                </h1>
+                <p className="mt-5 max-w-xl text-base leading-relaxed text-balance text-muted-foreground sm:text-lg">
+                  Search across accounts without switching logins. Share a folder in a few clicks or speed up large downloads with parallel connections.
+                </p>
+                <Button asChild size="lg" className="group mt-7 h-12 rounded-full px-6 text-base has-[>svg]:px-6">
+                  <Link href="/dashboard">
+                    Open dashboard
+                    <ArrowRight className="motion-safe:transition-transform motion-safe:group-hover:translate-x-1" />
+                  </Link>
+                </Button>
+                <p className="mt-3 text-sm text-muted-foreground">
+                  Free and open source &middot; {HOSTED ? "No installation required" : "Runs on your computer"}
+                </p>
               </div>
-              <DashboardPreview />
+              <div id="demo" className="relative mt-10 scroll-mt-24 sm:mt-14">
+                <DrivePaths />
+                <DashboardPreview />
+              </div>
             </div>
           </Section>
 
           {/* Everything it does, at a glance. */}
-          <Section id="features" className="scroll-mt-16">
+          <Section id="features" className="scroll-mt-24">
             <div className="mx-auto max-w-6xl">
-              <Reveal>
-                <h2 className="mb-8 max-w-2xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:mb-12 sm:text-5xl">
-                  Stop logging in and out to find a file
-                </h2>
+              <Reveal className="mb-8 grid items-center gap-5 sm:grid-cols-[3fr_2fr]">
+                <div>
+                  <h2 className="max-w-xl text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
+                    Find a file without switching accounts
+                  </h2>
+                  <p className="mt-4 max-w-lg text-pretty text-muted-foreground sm:text-lg">
+                    Browse everything together or pick one account in the sidebar. Each file stays in its original folder.
+                  </p>
+                </div>
+                <TowerFigure className="mx-auto w-full max-w-xs" />
               </Reveal>
               <FeatureBento hosted={HOSTED} />
             </div>
           </Section>
 
           {/* The measured numbers. */}
-          <Section>
+          <Section className="bg-canvas">
             <div className="mx-auto grid max-w-container grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-8">
               <Reveal className="lg:col-span-7">
                 <ManifoldFigure className="mx-auto w-full max-w-xl lg:max-w-none" />
               </Reveal>
               <div className="lg:col-span-5">
+                <h2 className="mb-8 text-3xl font-semibold tracking-tight sm:text-4xl">One file, 16 connections</h2>
                 <Reveal as="dl" group className="grid grid-cols-2 gap-x-8 gap-y-10">
                   {STATS.map((stat) => (
                     <RevealItem key={stat.label} className="flex flex-col items-start gap-2 text-left">
@@ -219,9 +227,9 @@ export default function Home() {
                       <dd className="flex items-baseline gap-2">
                         <CountUp
                           value={stat.value}
-                          className="bg-linear-to-r from-foreground to-foreground bg-clip-text text-4xl font-medium text-transparent tabular-nums sm:text-5xl dark:to-primary"
+                          className="text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl"
                         />
-                        <span className="text-xl font-semibold text-primary">{stat.suffix}</span>
+                        <span className="text-xl font-semibold text-link">{stat.suffix}</span>
                       </dd>
                       <dd className="text-sm font-semibold text-pretty text-muted-foreground">{stat.text}</dd>
                     </RevealItem>
@@ -237,7 +245,7 @@ export default function Home() {
           </Section>
 
           {/* How the speed is made, acted out. */}
-          <Section id="downloads" className="relative scroll-mt-16 overflow-hidden">
+          <Section id="downloads" className="relative scroll-mt-24 overflow-hidden">
             <div className="relative z-10 mx-auto grid max-w-container grid-cols-1 items-center gap-12 lg:grid-cols-12">
               <Reveal className="flex flex-col gap-6 lg:col-span-5">
                 <h2 className="text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl sm:leading-tight">
@@ -260,11 +268,10 @@ export default function Home() {
                 <PiecesFigure className="mx-auto w-full max-w-md lg:max-w-lg" />
               </Reveal>
             </div>
-            <Glow placement="bottom" className="opacity-60" />
           </Section>
 
           {/* Setup, in the shape of pricing columns. */}
-          <Section id="setup" className="scroll-mt-16">
+          <Section id="setup" className="scroll-mt-24 bg-canvas">
             <div className="mx-auto flex max-w-6xl flex-col items-center gap-12">
               <Reveal className="flex flex-col items-center gap-4 px-4 text-center sm:gap-8">
                 <h2 className="text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">
@@ -276,20 +283,16 @@ export default function Home() {
                     : "Three commands, then connect an account. No sign-up, no server, nothing to pay."}
                 </p>
               </Reveal>
-              <Reveal as="ol" group className="grid w-full grid-cols-1 gap-8 lg:grid-cols-3">
+              <Reveal as="ol" group className="grid w-full grid-cols-1 gap-4 lg:grid-cols-3">
                 {STEPS.map(({ step, text, command }, index) => (
                   <RevealItem
                     as="li"
                     key={step}
-                    className="relative flex min-w-0 flex-col gap-6 overflow-hidden rounded-2xl p-6 glass-2 sm:p-8 dark:shadow-xl"
+                    className="relative flex min-w-0 flex-col gap-6 overflow-hidden rounded-xl border bg-card p-6 sm:p-8"
                   >
-                    <span
-                      className="absolute top-0 left-[10%] h-px w-[80%] bg-linear-to-r from-transparent via-foreground/40 to-transparent"
-                      aria-hidden="true"
-                    />
                     <header className="flex flex-col gap-2">
                       <h3 className="flex items-center gap-2 font-bold">
-                        <span className="flex size-6 items-center justify-center rounded-full border text-xs tabular-nums">{index + 1}</span>
+                        <span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums">{index + 1}</span>
                         {step}
                       </h3>
                       <p className="text-sm text-muted-foreground">{text}</p>
@@ -302,7 +305,7 @@ export default function Home() {
           </Section>
 
           {/* Questions a careful self-hoster asks first. */}
-          <Section id="faq" className="scroll-mt-16">
+          <Section id="faq" className="scroll-mt-24 border-b-0">
             <div className="mx-auto flex max-w-container flex-col items-center gap-8">
               <Reveal>
                 <h2 className="text-center text-3xl font-semibold tracking-tight sm:text-5xl">Questions and answers</h2>
@@ -319,35 +322,9 @@ export default function Home() {
               </Accordion>
             </div>
           </Section>
-
-          {/* Closing call, with the light rising on hover. */}
-          <Section className="group relative overflow-hidden">
-            <Reveal group className="relative z-10 mx-auto flex max-w-container flex-col items-center gap-6 text-center sm:gap-8">
-              <RevealItem>
-                <h2 className="max-w-160 text-3xl leading-tight font-semibold tracking-tight sm:text-5xl sm:leading-tight">Open your drive</h2>
-              </RevealItem>
-              <RevealItem>
-                <p className="text-muted-foreground">{HOSTED ? "Your accounts are one click away." : "Already running? Your accounts are one click away."}</p>
-              </RevealItem>
-              <RevealItem className="flex flex-wrap justify-center gap-4">
-                <Button asChild size="lg">
-                  <Link href="/dashboard">
-                    Open dashboard
-                    <ArrowRight />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="glow">
-                  <a href="#setup">{HOSTED ? "How to connect" : "How to install"}</a>
-                </Button>
-              </RevealItem>
-            </Reveal>
-            <div className="absolute inset-0 translate-y-4 opacity-80 transition-[translate,opacity] duration-500 ease-(--ease-out) group-hover:-translate-y-8 group-hover:opacity-100">
-              <Glow placement="bottom" />
-            </div>
-          </Section>
         </main>
 
-        <Footer />
+        <Footer showAction />
       </div>
       </MotionRoot>
     </TooltipProvider>

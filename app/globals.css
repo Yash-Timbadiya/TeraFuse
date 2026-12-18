@@ -1,9 +1,4 @@
-/*
- * TeraFuse theme.
- *
- * Light and dark surface colors match the portfolio. TeraFuse keeps its
- * French blue primary and orange logo in both themes.
- */
+/* TeraFuse uses the logo orange for actions and deeper shades for readable text. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -19,9 +14,13 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-active: var(--primary-active);
+  --color-primary-soft: var(--primary-soft);
   --color-primary-foreground: var(--primary-foreground);
   --color-link: var(--link);
   --color-brand: var(--brand);
+  --color-brand-display: light-dark(#cc4f00, #ff9348);
   --color-success: var(--success);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -103,12 +102,12 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --glow: rgb(7 42 200 / 0.55);
-  --glow-soft: rgb(35 129 252 / 0.5);
+  --glow: rgb(250 105 0 / 0.45);
+  --glow-soft: rgb(255 170 94 / 0.4);
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.141 0.005 285.823);
-  --canvas: var(--sidebar);
+  --canvas: #f7f7f6;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.141 0.005 285.823);
   --popover: oklch(1 0 0);
@@ -116,28 +115,31 @@
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.141 0.005 285.823);
   --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
+  --muted-foreground: #626773;
   --accent: oklch(0.967 0.001 286.375);
   --accent-foreground: oklch(0.21 0.006 285.885);
   --border: oklch(0.92 0.004 286.32);
   --input: oklch(0.92 0.004 286.32);
   --destructive: oklch(0.577 0.245 27.325);
 
-  --primary: #072ac8;
-  --primary-foreground: oklch(0.985 0 0);
-  --link: oklch(0.488 0.243 264.376);
   --brand: #fa6900;
-  --ring: oklch(0.705 0.015 286.067);
+  --primary: var(--brand);
+  --primary-hover: #ff812e;
+  --primary-active: #ec6000;
+  --primary-foreground: #231307;
+  --primary-soft: #fff0e3;
+  --link: #aa4000;
+  --ring: #d45100;
   --success: oklch(0.723 0.219 149.579);
   --selection: oklch(0.141 0.005 285.823);
   --selection-foreground: oklch(0.985 0 0);
 
-  /* The sidebar is the grey frame around the white inset panel (the dashboard-01 layout). */
-  --sidebar: oklch(0.985 0 0);
+  /* The rail and toolbar sit on the same surface. */
+  --sidebar: var(--card);
   --sidebar-foreground: oklch(0.141 0.005 285.823);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.967 0.001 286.375);
+  --sidebar-accent: var(--primary-soft);
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: var(--ring);
@@ -167,14 +169,15 @@
   --border: oklch(0.274 0.006 286.033);
   --input: lab(100% 0 0 / 0.15);
   --destructive: color-mix(in oklab, oklch(0.505 0.213 27.518) 57%, var(--foreground));
-  --link: oklch(0.623 0.214 259.815);
-  --ring: oklch(0.552 0.016 285.938);
+  --primary-soft: #3d2517;
+  --link: #ffab72;
+  --ring: #ff9348;
   --selection: oklch(0.985 0 0);
   --selection-foreground: oklch(0.141 0.005 285.823);
 
   --sidebar: oklch(0.21 0.006 285.885);
   --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.274 0.006 286.033);
+  --sidebar-accent: var(--primary-soft);
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -320,4 +323,38 @@
       0 2rem,
       calc(100% - 2rem) 100%;
   }
+}
+
+.drive-hero {
+  background-color: var(--canvas);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--foreground) 9%, transparent) 0.8px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.drive-paths {
+  position: absolute;
+  inset: auto 0 100%;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(var(--path-offset, 70px));
+  color: var(--brand);
+}
+
+.drive-paths > svg {
+  width: 22%;
+}
+
+@media (max-width: 60rem) {
+  .drive-hero .drive-paths { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drive-paths .packet {
+    animation: drive-flow 5s linear infinite;
+  }
+}
+
+@keyframes drive-flow {
+  to { stroke-dashoffset: -240; }
 }

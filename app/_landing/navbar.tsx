@@ -1,101 +1,161 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu } from "lucide-react";
+import { ArrowUpRight, LayoutDashboard, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { GitHubMark } from "../ui/github-mark";
 import { Logo } from "../ui/logo";
 import { ThemeToggle } from "../ui/theme-toggle";
-
 import { REPO } from "./site";
 
-const LINKS = [
-  { text: "Features", href: "/#features" },
-  { text: "Downloads", href: "/#downloads" },
-  { text: "Setup", href: "/#setup" },
-  { text: "Questions", href: "/#faq" },
+const SECTIONS = [
+  { id: "demo", label: "Demo" },
+  { id: "features", label: "Features" },
+  { id: "downloads", label: "Downloads" },
+  { id: "setup", label: "Setup" },
+  { id: "faq", label: "FAQ" },
 ];
 
-/** Sticky, see-through bar that blurs the page under it, after Launch UI's navbar. */
+const iconButton = "size-10 rounded-full text-foreground/75 hover:text-foreground [&_svg]:size-[18px]";
+const sectionLink =
+  "flex h-11 items-center rounded-lg px-3 text-[15px] font-medium transition-colors hover:bg-muted hover:text-link focus-visible:outline-2 focus-visible:outline-link aria-[current=location]:bg-primary-soft aria-[current=location]:text-link md:h-9 md:px-2 lg:px-3";
+
 export function Navbar() {
+  const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
+  const bar = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  useEffect(() => {
+    const sections = SECTIONS.map(({ id }) => document.getElementById(id)).filter((el) => el !== null);
+    if (!sections.length) return; // The legal pages share this header.
+
+    function update() {
+      const current = sections.findLast((section) => section.getBoundingClientRect().top <= 112);
+      setActive(current?.id ?? "");
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    function close() {
+      setOpen(false);
+    }
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !bar.current?.contains(event.target)) close();
+    }
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        close();
+        toggle.current?.focus();
+      }
+    }
+    desktop.addEventListener("change", close);
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      desktop.removeEventListener("change", close);
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const links = SECTIONS.map(({ id, label }) => (
+    <a
+      key={id}
+      href={`/#${id}`}
+      aria-current={id === active ? "location" : undefined}
+      className={sectionLink}
+      onClick={() => setOpen(false)}
+    >
+      {label}
+    </a>
+  ));
 
   return (
-    <header className="sticky top-0 z-50 -mb-4 landing-gutter pb-4">
-      <div className="absolute left-0 h-24 w-full bg-background/15 backdrop-blur-lg fade-bottom" aria-hidden="true" />
-      <nav className="relative mx-auto flex max-w-container items-center justify-between gap-4 py-4" aria-label="Main">
-        <div className="flex items-center gap-8">
-          <Link href="/" className="flex items-center gap-2 rounded-md text-xl font-bold tracking-tight">
-            <Logo className="h-6 w-auto text-brand" />
-            TeraFuse
+    <header className="pointer-events-none sticky top-0 z-50 h-18 px-3 pt-3 sm:h-19 sm:px-6 sm:pt-4">
+      <div aria-hidden="true" className="absolute inset-x-0 top-[calc(1rem+29px)] hidden border-t border-foreground/10 md:block" />
+      <div
+        ref={bar}
+        className="pointer-events-auto relative mx-auto max-w-6xl rounded-xl border bg-card motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:duration-500 motion-safe:ease-(--ease-out)"
+      >
+        <div className="grid grid-cols-[1fr_auto] items-center gap-1 p-2 md:grid-cols-[1fr_auto_1fr]">
+          <Link
+            href="/"
+            onClick={() => setOpen(false)}
+            aria-label="TeraFuse home"
+            className="flex items-center gap-2.5 justify-self-start rounded-lg focus-visible:outline-2 focus-visible:outline-link"
+          >
+            <span className="grid size-10 place-items-center rounded-lg border bg-canvas">
+              <Logo className="w-6 text-brand" />
+            </span>
+            <span className="text-lg font-bold tracking-tight md:max-lg:hidden">TeraFuse</span>
           </Link>
-          <ul className="hidden items-center gap-1 lg:flex">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <a
-                  href={link.href}
-                  className="rounded-md px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {link.text}
-                </a>
-              </li>
-            ))}
-          </ul>
+
+          <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
+            {links}
+          </nav>
+
+          <div className="flex items-center gap-1 justify-self-end">
+            <Button asChild variant="ghost" size="icon" className={`${iconButton} hidden md:inline-flex`}>
+              <a href={REPO} target="_blank" rel="noreferrer" aria-label="TeraFuse on GitHub">
+                <GitHubMark />
+              </a>
+            </Button>
+            <ThemeToggle variant="ghost" className={iconButton} />
+            <Button asChild size="lg" className="group rounded-full max-lg:has-[>svg]:px-3 max-[400px]:size-10 md:max-lg:size-10 lg:ml-1">
+              <Link href="/dashboard" aria-label="Open dashboard">
+                <LayoutDashboard className="hidden size-[18px] max-[400px]:block md:max-lg:block" />
+                <span className="max-[400px]:hidden md:max-lg:hidden">Dashboard</span>
+                <ArrowUpRight className="size-[18px] max-[400px]:hidden md:max-lg:hidden motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5 motion-safe:group-hover:-translate-y-0.5" />
+              </Link>
+            </Button>
+            <Button
+              ref={toggle}
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={`${iconButton} md:hidden`}
+              aria-expanded={open}
+              aria-controls={menuId}
+              aria-label={open ? "Close navigation" : "Open navigation"}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? <X /> : <Menu />}
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button asChild variant="ghost" size="icon" className="hidden sm:inline-flex">
-            <a href={REPO} target="_blank" rel="noreferrer" aria-label="TeraFuse on GitHub">
-              <GitHubMark className="size-5" />
-            </a>
-          </Button>
-          <ThemeToggle variant="ghost" />
-          <Button asChild className="hidden sm:inline-flex">
-            <Link href="/dashboard">
-              Open dashboard
-              <ArrowRight />
-            </Link>
-          </Button>
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Open the menu">
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="right" className="gap-0 overscroll-contain">
-              <SheetTitle className="flex items-center gap-2 p-4 text-xl font-bold">
-                <Logo className="h-5 w-auto text-brand" />
-                TeraFuse
-              </SheetTitle>
-              <SheetDescription className="sr-only">Pages on this site</SheetDescription>
-              <nav className="grid gap-1 px-2 text-lg font-medium" aria-label="Menu">
-                {LINKS.map((link) => (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    className="rounded-md px-2 py-2 text-muted-foreground hover:text-foreground"
-                  >
-                    {link.text}
-                  </a>
-                ))}
-                <a href={REPO} target="_blank" rel="noreferrer" className="rounded-md px-2 py-2 text-muted-foreground hover:text-foreground">
-                  GitHub
-                </a>
-              </nav>
-              <div className="mt-auto p-4">
-                <Button asChild size="lg" className="w-full">
-                  <Link href="/dashboard">
-                    Open dashboard
-                    <ArrowRight />
-                  </Link>
-                </Button>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
-      </nav>
+
+        <nav
+          id={menuId}
+          aria-label="Sections"
+          inert={!open}
+          className={`grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 md:hidden ${
+            open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="grid max-h-[calc(100dvh-6rem)] grid-cols-2 gap-1 overflow-y-auto overscroll-contain border-t p-2">
+              {links}
+              <a href={REPO} target="_blank" rel="noreferrer" className={`${sectionLink} gap-1`} onClick={() => setOpen(false)}>
+                GitHub <ArrowUpRight className="size-4" />
+              </a>
+            </div>
+          </div>
+        </nav>
+      </div>
     </header>
   );
 }

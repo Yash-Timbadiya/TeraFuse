@@ -1,17 +1,10 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../../_landing/public-pages";
 import Link from "next/link";
 import { DIRECT_LINKS, HOSTED } from "@/lib/config";
 import { LegalHeader, LegalSection } from "../../_landing/legal";
 import { REPO } from "../../_landing/site";
 
-export const metadata: Metadata = {
-  title: "Terms of use",
-  // Which wording is shown is decided when the site is built, with the rest of the public pages.
-  description: HOSTED
-    ? "The terms for using this hosted TeraFuse: free, open source software, provided as is, and not affiliated with TeraBox."
-    : "The terms for using TeraFuse: free, open source software you run yourself, provided as is, and not affiliated with TeraBox.",
-  alternates: { canonical: "/terms" },
-};
+export const metadata = publicMetadata("/terms");
 
 export default function Terms() {
   return (
@@ -75,6 +68,7 @@ export default function Terms() {
       </LegalSection>
 
       <LegalSection title="Acceptable use">
+        <p>Review the <Link href="/security">account security guide</Link> before using a shared device or sending a file link.</p>
         <ul>
           <li>Use TeraFuse only with files you have the right to keep, download, organise and share.</li>
           <li>Do not use it to break the law, to get into other people&apos;s accounts, or to overload TeraBox&apos;s servers.</li>
@@ -120,7 +114,7 @@ export default function Terms() {
         <p>
           These terms may change as the project does. The date at the top shows the latest change, and the history is public in the
           repository. Questions and problems go to the <a href={`${REPO}/issues`}>issue tracker</a>. What happens to your data is in the{" "}
-          <Link href="/privacy">privacy note</Link>.
+          <Link href="/privacy">privacy policy</Link> and <Link href="/cookies">cookie policy</Link>.
         </p>
       </LegalSection>
     </>

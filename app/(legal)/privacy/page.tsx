@@ -1,17 +1,10 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "../../_landing/public-pages";
 import Link from "next/link";
 import { DIRECT_LINKS, HOSTED, PASSWORD_LOGIN } from "@/lib/config";
 import { LegalHeader, LegalSection } from "../../_landing/legal";
 import { REPO } from "../../_landing/site";
 
-// Which of the two notes is shown is decided when the site is built, with the rest of the public pages.
-export const metadata: Metadata = {
-  title: "Privacy",
-  description: HOSTED
-    ? "What this hosted TeraFuse does with your data: sessions stay encrypted in your browser, nothing is stored on the server, and there is no tracking."
-    : "What TeraFuse does with your data: sessions stay in one file on your computer and are sent only to TeraBox. No analytics, no tracking.",
-  alternates: { canonical: "/privacy" },
-};
+export const metadata = publicMetadata("/privacy");
 
 export default function Privacy() {
   return HOSTED ? <Hosted /> : <Local />;
@@ -21,8 +14,8 @@ function Contact() {
   return (
     <LegalSection title="Changes and contact">
       <p>
-        If TeraFuse ever starts to store or send something else, this page will say so first. Questions about the software go to the{" "}
-        <a href={`${REPO}/issues`}>issue tracker</a>. The rules for using it are in the <Link href="/terms">terms of use</Link>.
+        Questions about the software go to the{" "}
+        <a href={`${REPO}/issues`}>issue tracker</a>. Leave out private links, file names and account details. The rules for using it are in the <Link href="/terms">terms of use</Link>.
       </p>
     </LegalSection>
   );
@@ -33,8 +26,8 @@ function Local() {
   return (
     <>
       <LegalHeader
-        title="Privacy"
-        lead="TeraFuse runs on your computer. The people who write it never receive your sessions, your file names or your files, because there is nowhere for TeraFuse to send them."
+        title="Privacy policy"
+        lead="TeraFuse runs on your computer and sends account requests directly to TeraBox. The project authors do not receive your files or sessions."
       />
 
       <LegalSection title="What stays on your computer">
@@ -53,7 +46,7 @@ function Local() {
             <strong>Your theme.</strong> Light or dark, in your browser&apos;s local storage under the key <code>theme</code>.
           </li>
         </ul>
-        <p>TeraFuse sets no cookies of its own.</p>
+        <p>The dashboard also records sidebar preferences. See the <Link href="/cookies">cookie policy</Link> for details.</p>
       </LegalSection>
 
       <LegalSection title="What leaves your computer">
@@ -106,14 +99,14 @@ function Hosted() {
   return (
     <>
       <LegalHeader
-        title="Privacy"
+        title="Privacy policy"
         lead="This site is a hosted copy of TeraFuse, an open source dashboard for TeraBox. It has no sign-up and no database. Your TeraBox sessions are kept in your own browser, encrypted, and this site's server uses them only to reach TeraBox for you."
       />
 
       <LegalSection title="What is kept in your browser">
         <ul>
           <li>
-            <strong>Sessions.</strong> One for each account you connect, with the name you give it, in cookies whose names start with{" "}
+            <strong>Sessions.</strong> Your connected accounts and labels are packed together in cookies whose names start with{" "}
             <code>tf_a</code>. They are encrypted with a key that only this site&apos;s server has, scripts on the page cannot read them,
             and your browser sends them only to this site.
           </li>
@@ -121,7 +114,7 @@ function Hosted() {
             <strong>Your theme.</strong> Light or dark, in your browser&apos;s local storage under the key <code>theme</code>.
           </li>
         </ul>
-        <p>There are no other cookies, and none for tracking or advertising.</p>
+        <p>The <Link href="/cookies">cookie policy</Link> covers session lifetimes and sidebar preferences. TeraFuse uses no tracking or advertising cookies.</p>
       </LegalSection>
 
       <LegalSection title="What passes through this site's server">

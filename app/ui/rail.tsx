@@ -49,7 +49,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+      <SidebarHeader className="h-(--header-height) justify-center border-b px-3">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild className="data-[slot=sidebar-menu-button]:p-1.5!">
@@ -58,7 +58,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                   <Logo className="h-6 w-auto text-brand" />
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-base font-semibold text-foreground">TeraFuse</span>
+                  <span className="truncate text-lg font-bold tracking-tight text-foreground">TeraFuse</span>
                   <span className="truncate text-xs text-muted-foreground">{formatCount(accounts.length, "account")}</span>
                 </span>
               </a>
@@ -67,7 +67,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className="gap-4 px-2 pt-3 [&_[data-slot=sidebar-menu-button]]:min-h-9">
         <SidebarGroup>
           <SidebarGroupContent className="flex flex-col gap-2">
             <SidebarMenu>
@@ -75,7 +75,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                 <SidebarMenuButton
                   asChild
                   tooltip="Connect an account"
-                  className="min-w-8 bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground active:bg-primary/90 active:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
+                  className="min-w-8 justify-center bg-primary text-primary-foreground hover:bg-primary-hover hover:text-primary-foreground active:bg-primary-active active:text-primary-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground"
                   isActive={place.connect}
                 >
                   <a {...linkTo({ connect: true })}>
@@ -144,7 +144,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
           </SidebarGroup>
         )}
 
-        <SidebarGroup className="mt-auto">
+        <SidebarGroup className="mt-auto border-t pt-4">
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>

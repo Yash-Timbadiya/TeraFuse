@@ -5,17 +5,17 @@ import dynamic from "next/dynamic";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Skeleton } from "@/components/ui/skeleton";
 
-/** The dashboard's frame while its code and the account list load: grey sidebar, white inset panel. */
+/** The dashboard's frame while its code and the account list load: white sidebar, grey canvas. */
 function Opening() {
   return (
     <div className="flex min-h-dvh bg-sidebar" aria-busy="true" aria-label="Opening the dashboard">
-      <div className="hidden w-72 flex-col gap-3 p-4 md:flex">
+      <div className="hidden w-64 border-r flex-col gap-3 p-4 md:flex">
         <Skeleton className="h-8 w-32" />
         <Skeleton className="mt-4 h-8 w-full" />
         <Skeleton className="h-6 w-3/4" />
       </div>
-      <div className="flex-1 bg-background md:m-2 md:ml-0 md:rounded-xl md:shadow-sm">
-        <div className="h-12 border-b" />
+      <div className="flex-1 bg-canvas">
+        <div className="h-15 border-b bg-card" />
       </div>
     </div>
   );

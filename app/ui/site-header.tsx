@@ -54,8 +54,8 @@ export function SiteHeader({ place, onSearch }: { place: Place; onSearch: () => 
   const downloadsLabel = now.active > 0 ? `Downloads: ${now.active} active, ${formatSpeed(now.speed)}` : "Downloads";
 
   return (
-    <header className="sticky top-0 z-30 flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/80 md:rounded-t-xl">
-      <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-(--header-height) shrink-0 items-center gap-2 border-b bg-card/95 backdrop-blur-md">
+      <div className="flex w-full min-w-0 items-center gap-1 px-4 lg:gap-2 lg:px-8">
         <SidebarTrigger className="-ml-1" />
         <Separator orientation="vertical" className="mx-2 data-[orientation=vertical]:h-4" />
 

@@ -281,8 +281,12 @@ pnpm build
 pnpm start:hosted        # listens on 0.0.0.0:3000; add -p 8080 for another port
 ```
 
-- **Set the variables before `pnpm build` too.** The home page, the privacy note and the terms are
-  built once, and they say different things in hosted mode.
+- **Set the variables before `pnpm build` too.** The home page, policies and text guides
+  are generated for the selected mode at build time. Set `NEXT_PUBLIC_SITE_URL` to the public
+  origin of the deployment, including HTTPS. Rebuild after a domain change so canonical URLs,
+  social previews, `/robots.txt`, `/sitemap.xml`, `/llms.txt` and its alias `/llm.txt` stay in sync.
+  The sitemap lists the home page, privacy policy, terms, cookie policy and account security guide.
+  Dashboard, direct share and API routes send a noindex header.
 - **Keep `TERAFUSE_SECRET` the same and secret.** It encrypts the visitors' cookies and the direct
   links. Changing it disconnects every visitor and ends every direct link. Anyone who has it and a
   visitor's cookie or link can read that visitor's TeraBox session.
