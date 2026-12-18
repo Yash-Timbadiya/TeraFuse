@@ -54,7 +54,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Type-check
-        run: pnpm exec tsc --noEmit -p .
+        # next typegen writes the route helper types (RouteContext, LayoutProps) first.
+        run: pnpm exec next typegen && pnpm exec tsc --noEmit -p .
 
       - name: Lint
         run: pnpm lint
