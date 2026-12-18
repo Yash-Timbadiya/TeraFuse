@@ -16,12 +16,22 @@ export function isActive(job: DownloadJob): boolean {
 /** One reading a second while downloading, so this is a minute. */
 const SPEED_SAMPLES = 60;
 
+/** Hosted: how often the list is read while nothing is downloading, to notice a download the browser started or resumed itself. */
+const IDLE_READ_MS = 5000;
+
 /**
  * The download list, read from the app's server. While anything is active it is
  * read again every second, which is what moves the progress bars; when nothing
- * is, it is read once and after every `reread`.
+ * is, it is read once and after every `reread` (and, hosted, every few seconds
+ * while the page is in view).
+ *
+ * Hosted, the list is what the server is passing through to this browser's own
+ * downloader: the browser saves the files, this page shows how it is going.
  */
-export function useDownloadFeed(enabled: boolean): { snapshot: DownloadsSnapshot | null; speeds: number[]; reread: () => void } {
+export function useDownloadFeed(
+  enabled: boolean,
+  hosted = false,
+): { snapshot: DownloadsSnapshot | null; speeds: number[]; reread: () => void } {
   const [snapshot, setSnapshot] = useState<DownloadsSnapshot | null>(null);
   // Total speed at each reading while something is active: the last minute, oldest first.
   const [speeds, setSpeeds] = useState<number[]>([]);
@@ -29,7 +39,6 @@ export function useDownloadFeed(enabled: boolean): { snapshot: DownloadsSnapshot
   const busy = snapshot?.jobs.some(isActive) ?? false;
 
   useEffect(() => {
-    // A hosted server keeps no download list: there the browser saves files itself.
     if (!enabled) return;
     let current = true;
     async function read() {
@@ -41,12 +50,16 @@ export function useDownloadFeed(enabled: boolean): { snapshot: DownloadsSnapshot
       setSpeeds((before) => (active.length > 0 ? [...before, speed].slice(-SPEED_SAMPLES) : []));
     }
     void read();
-    const timer = busy ? setInterval(read, 1000) : undefined;
+    const timer = busy
+      ? setInterval(read, 1000)
+      : hosted
+        ? setInterval(() => document.visibilityState === "visible" && read(), IDLE_READ_MS)
+        : undefined;
     return () => {
       current = false;
       clearInterval(timer);
     };
-  }, [busy, asked, enabled]);
+  }, [busy, asked, enabled, hosted]);
 
   return { snapshot, speeds, reread: () => setAsked((count) => count + 1) };
 }
@@ -101,7 +114,13 @@ function report(result: Result<DownloadsAdded>, id: string | number | undefined)
  */
 export function useQueueDownloads(): (items: DownloadRequest[]) => Promise<void> {
   const { rereadDownloads, config } = useHub();
-  if (config.hosted) return saveInBrowser;
+  if (config.hosted) {
+    return async function save(items) {
+      await saveInBrowser(items);
+      // The browser takes a moment to ask for the file, and the server another to find it in TeraBox.
+      for (const wait of [1500, 4000]) setTimeout(rereadDownloads, wait);
+    };
+  }
   return async function queue(items) {
     const folder = items.find((item) => item.isDir);
     const id = folder ? toast.loading(`Reading “${folder.name || "this folder"}” to find its files…`) : undefined;
@@ -114,7 +133,8 @@ export function useQueueDownloads(): (items: DownloadRequest[]) => Promise<void>
 /**
  * Hosted mode: hands each item to the browser's own downloader. A file comes
  * as it is, a folder as one .zip; both are passed through from TeraBox by this
- * site's server, so they show up in the browser's download list.
+ * site's server, so they show up in the browser's download list, and the server
+ * reports their progress to this site's Downloads page.
  */
 async function saveInBrowser(items: DownloadRequest[]): Promise<void> {
   if (items.length === 0) return;
@@ -130,10 +150,11 @@ async function saveInBrowser(items: DownloadRequest[]): Promise<void> {
     link.remove();
   }
   const folder = items.find((item) => item.isDir);
-  toast.success(folder ? `“${folder.name || "This folder"}” is downloading as a .zip` : "Download started", {
+  toast.success(folder ? `“${folder.name || "This folder"}” is downloading as a .zip` : items.length > 1 ? `${formatCount(items.length, "download")} started` : "Download started", {
     description: folder
-      ? "The archive is built as it downloads, so the browser shows no total size."
-      : "It is in your browser's download list.",
+      ? "Your browser saves it. The archive is built as it downloads, so the browser shows no total size."
+      : "Your browser saves it. Progress and speed are on the Downloads page too.",
+    action: { label: "Open", onClick: () => go({ downloads: true }) },
   });
 }
 

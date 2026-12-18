@@ -1,5 +1,9 @@
 import type { NextRequest } from "next/server";
+import { withBook } from "@/lib/accounts";
+import { HOSTED } from "@/lib/config";
 import { DownloadsError, downloads } from "@/lib/downloads/manager";
+import { hostedSnapshot, ownersIn } from "@/lib/downloads/hosted-list";
+import { clearFinishedTransfers } from "@/lib/downloads/tracker";
 import { guardLocal } from "@/lib/guard";
 import { normalizeDir } from "@/lib/paths";
 import { fail, readJson } from "@/lib/respond";
@@ -8,6 +12,8 @@ import type { DownloadRequest } from "@/lib/types";
 
 /** The download list with live progress, and the download settings. */
 export async function GET(request: NextRequest) {
+  // Hosted: what the server is passing through to this browser's own downloader right now.
+  if (HOSTED) return withBook(request, async (book) => Response.json(hostedSnapshot(book)));
   const blocked = guardLocal(request);
   if (blocked) return blocked;
   try {
@@ -56,6 +62,15 @@ export async function POST(request: NextRequest) {
 
 /** Whole-list actions: `{ action: "pauseAll" | "resumeAll" | "clearFinished" }`. */
 export async function PATCH(request: NextRequest) {
+  if (HOSTED) {
+    return withBook(request, async (book) => {
+      const body = await readJson(request);
+      if (body instanceof Response) return body;
+      if (body.action !== "clearFinished") return Response.json({ error: "Your browser pauses and resumes its own downloads." }, { status: 400 });
+      clearFinishedTransfers(ownersIn(book));
+      return Response.json(hostedSnapshot(book));
+    });
+  }
   const blocked = guardLocal(request);
   if (blocked) return blocked;
   const body = await readJson(request);

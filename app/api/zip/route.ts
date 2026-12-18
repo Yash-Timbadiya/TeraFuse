@@ -1,3 +1,4 @@
+import { HOSTED } from "@/lib/config";
 import type { NextRequest } from "next/server";
 import { need, withBook } from "@/lib/accounts";
 import { serveZip } from "@/lib/downloads/serve";
@@ -16,6 +17,6 @@ export function GET(request: NextRequest) {
     const account = need(book, params.get("account"));
     const path = normalizeDir(params.get("path"));
     const name = path === "/" ? account.label : path.slice(path.lastIndexOf("/") + 1);
-    return serveZip(request, account, path, name);
+    return serveZip(request, account, path, name, { track: HOSTED });
   });
 }

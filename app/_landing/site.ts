@@ -18,4 +18,4 @@ export const SITE_DESCRIPTION = HOSTED_SITE
 export const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || "http://127.0.0.1:3000").origin;
 
 /** The day the policy pages were last changed. */
-export const LEGAL_UPDATED = "2026-12-17";
+export const LEGAL_UPDATED = "2026-12-19";

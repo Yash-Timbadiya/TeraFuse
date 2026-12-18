@@ -61,7 +61,7 @@ const SPRING = { type: "spring", stiffness: 520, damping: 40 } as const;
  * follow the arrow keys.
  */
 export function CommandMenu({ place, open, onOpenChange }: { place: Place; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { accounts, refresh, setPending, config, pickUploads } = useHub();
+  const { accounts, refresh, setPending, pickUploads } = useHub();
   const router = useRouter();
   const theme = useTheme();
   const exportAll = useExport("all", "/");
@@ -151,7 +151,7 @@ export function CommandMenu({ place, open, onOpenChange }: { place: Place; open:
 
           <CommandGroup heading="Go to">
             {item("go All accounts", () => go({}), <><LayoutGrid />All accounts</>)}
-            {!config.hosted && item("go Downloads", () => go({ downloads: true }), <><ArrowDownToLine />Downloads</>)}
+            {item("go Downloads", () => go({ downloads: true }), <><ArrowDownToLine />Downloads</>)}
             {accounts.length > 0 && item("go Shared links", () => go({ shares: true }), <><Link2 />Shared links</>)}
             {accounts.length > 0 && item("go Recycle bin deleted trash", () => go({ bin: true }), <><Trash2 />Recycle bin</>)}
             {item("go Connect an account", () => go({ connect: true }), <><Plus />Connect an account</>)}

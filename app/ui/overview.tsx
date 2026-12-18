@@ -121,7 +121,7 @@ export function FolderCard({ url, place }: { url: string; place: Place }) {
   );
 }
 
-/** Hosted mode's fourth tile: the browser saves downloads itself, so what this page has to report is uploads. */
+/** Hosted mode's fourth tile while files are uploading and none are downloading. */
 function UploadsCard() {
   const now = summarizeUploads(useUploads());
   return (
@@ -144,7 +144,9 @@ function UploadsCard() {
 export function DownloadsCard() {
   const { downloads, config } = useHub();
   const now = summarize(downloads);
-  if (config.hosted) return <UploadsCard />;
+  const uploading = summarizeUploads(useUploads()).live > 0;
+  // Hosted, with nothing downloading, the tile reports uploads while any are going.
+  if (config.hosted && now.active === 0 && uploading) return <UploadsCard />;
   return (
     <Summary
       icon={ArrowDownToLine}

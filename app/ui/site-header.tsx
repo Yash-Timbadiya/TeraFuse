@@ -47,7 +47,7 @@ export const MOD_KEY = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctr
 
 /** The bar above every view: sidebar switch, where you are, search, and the global actions. */
 export function SiteHeader({ place, onSearch }: { place: Place; onSearch: () => void }) {
-  const { accounts, refresh, refreshing, downloads, config } = useHub();
+  const { accounts, refresh, refreshing, downloads } = useHub();
   const now = summarize(downloads);
   const scopeLabel = accounts.find((account) => account.id === place.scope)?.label ?? "All accounts";
   const crumbs = crumbsFor(place, scopeLabel);
@@ -120,23 +120,21 @@ export function SiteHeader({ place, onSearch }: { place: Place; onSearch: () => 
 
           <UploadsButton />
 
-          {!config.hosted && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button asChild variant={place.downloads ? "secondary" : "outline"} size={now.active > 0 ? "sm" : "icon-sm"}>
-                  <a {...linkTo({ downloads: true })} aria-label={downloadsLabel}>
-                    <ArrowDownToLine className={now.running > 0 ? "text-success" : undefined} />
-                    {now.active > 0 && (
-                      <span className="tabular-nums">
-                        {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : `${now.active} waiting`}
-                      </span>
-                    )}
-                  </a>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{downloadsLabel}</TooltipContent>
-            </Tooltip>
-          )}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button asChild variant={place.downloads ? "secondary" : "outline"} size={now.active > 0 ? "sm" : "icon-sm"}>
+                <a {...linkTo({ downloads: true })} aria-label={downloadsLabel}>
+                  <ArrowDownToLine className={now.running > 0 ? "text-success" : undefined} />
+                  {now.active > 0 && (
+                    <span className="tabular-nums">
+                      {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : `${now.active} waiting`}
+                    </span>
+                  )}
+                </a>
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{downloadsLabel}</TooltipContent>
+          </Tooltip>
 
           {!place.connect && (
             <Button asChild size="sm" className="hidden md:inline-flex">

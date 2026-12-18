@@ -58,7 +58,7 @@ const STEPS: { step: string; text: string; command?: string }[] = HOSTED
 
 const DOWNLOAD_POINTS = HOSTED
   ? [
-      { icon: Gauge, text: "Downloads go to your browser's own download list" },
+      { icon: Gauge, text: "Your browser saves the file; the page shows speed and time left" },
       { icon: MonitorPlay, text: "Watch a video before you download it" },
       { icon: FolderArchive, text: "A whole folder comes down as one .zip" },
     ]
