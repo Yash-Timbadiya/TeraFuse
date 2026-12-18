@@ -2,6 +2,7 @@ import { Refusal } from "../respond";
 import { type Session } from "../terabox";
 import { filesUnder } from "../walk";
 import { planFor, relay, takeRelayPlace } from "./relay";
+import { ownerOf, track } from "./tracker";
 import { zipStream, type ZipEntry } from "./zip";
 
 /**
@@ -80,7 +81,7 @@ export async function serveFile(
   request: Request,
   session: Session,
   path: string,
-  options: { download: boolean },
+  options: { download: boolean; track?: boolean },
 ): Promise<Response> {
   const plan = await planFor(session, path);
   const size = plan.size;
@@ -118,7 +119,12 @@ export async function serveFile(
   if (!release) return busy();
   // The browser going away stops the fetching, even if the stream was never read.
   request.signal.addEventListener("abort", release, { once: true });
-  return new Response(relay(session, path, plan, first, last, release), { status, headers });
+  const body = relay(session, path, plan, first, last, release);
+  // Listed on this browser's Downloads page while it goes through; a preview or a video seek is not.
+  const shown = options.track && options.download
+    ? track(body, { owner: ownerOf(session.ndus), path, name: plan.name, size, exact: true, start: first })
+    : body;
+  return new Response(shown, { status, headers });
 }
 
 const MAX_ZIP_FILES = 5000;
@@ -129,7 +135,13 @@ function zipPart(name: string): string {
   return clean === "" || clean === "." || clean === ".." ? "_" : clean;
 }
 
-export async function serveZip(request: Request, account: Session & { id: string }, dir: string, name: string): Promise<Response> {
+export async function serveZip(
+  request: Request,
+  account: Session & { id: string },
+  dir: string,
+  name: string,
+  options: { track?: boolean } = {},
+): Promise<Response> {
   const { files, truncated } = await filesUnder(account, dir, MAX_ZIP_FILES);
   if (truncated) {
     throw new Refusal(`That folder holds more than ${MAX_ZIP_FILES.toLocaleString("en-US")} files. Download its subfolders one at a time.`, 413);
@@ -153,7 +165,12 @@ export async function serveZip(request: Request, account: Session & { id: string
     }
   }
 
-  return new Response(zipStream(entries(), release), {
+  const zip = zipStream(entries(), release);
+  const total = files.reduce((sum, file) => sum + (file.size ?? 0), 0);
+  const body = options.track
+    ? track(zip, { owner: ownerOf(account.ndus), path: dir, name: `${top}.zip`, size: total, exact: false, start: 0 })
+    : zip;
+  return new Response(body, {
     headers: {
       "Content-Type": "application/zip",
       "Content-Disposition": disposition("attachment", `${top}.zip`),

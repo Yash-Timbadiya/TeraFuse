@@ -1,5 +1,9 @@
 import type { NextRequest } from "next/server";
+import { withBook } from "@/lib/accounts";
+import { HOSTED } from "@/lib/config";
+import { hostedSnapshot, ownersIn } from "@/lib/downloads/hosted-list";
 import { DownloadsError, downloads } from "@/lib/downloads/manager";
+import { dropTransfer } from "@/lib/downloads/tracker";
 import { guardLocal } from "@/lib/guard";
 import { fail, readJson } from "@/lib/respond";
 
@@ -22,8 +26,18 @@ export async function PATCH(request: NextRequest, ctx: RouteContext<"/api/downlo
   }
 }
 
-/** Takes a download off the list. A finished file stays on disk; an unfinished one is deleted. */
+/**
+ * Takes a download off the list. A finished file stays on disk; an unfinished one is deleted.
+ * Hosted: a running transfer is stopped, so the browser's download of it fails.
+ */
 export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/downloads/[id]">) {
+  if (HOSTED) {
+    return withBook(request, async (book) => {
+      const { id } = await ctx.params;
+      if (!dropTransfer(ownersIn(book), id)) return Response.json({ error: "That download is not on the list any more." }, { status: 404 });
+      return Response.json(hostedSnapshot(book));
+    });
+  }
   const blocked = guardLocal(request);
   if (blocked) return blocked;
   try {

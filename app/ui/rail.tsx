@@ -43,7 +43,7 @@ import { Logo } from "./logo";
 const REPO = "https://github.com/Yash-Timbadiya/TeraFuse";
 
 export function Rail({ place, ...props }: { place: Place } & ComponentProps<typeof Sidebar>) {
-  const { accounts, downloads, config } = useHub();
+  const { accounts, downloads } = useHub();
   const browsing = isBrowsing(place);
   const activeDownloads = downloads?.jobs.filter(isActive).length ?? 0;
 
@@ -67,7 +67,7 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent className="gap-4 px-2 pt-3 [&_[data-slot=sidebar-menu-button]]:min-h-9">
+      <SidebarContent className="gap-4 px-2 pt-3 **:data-[slot=sidebar-menu-button]:min-h-9">
         <SidebarGroup>
           <SidebarGroupContent className="flex flex-col gap-2">
             <SidebarMenu>
@@ -97,18 +97,15 @@ export function Rail({ place, ...props }: { place: Place } & ComponentProps<type
                   <SidebarMenuBadge>{accounts.length}</SidebarMenuBadge>
                 </SidebarMenuItem>
               )}
-              {/* A hosted server keeps no download list: the browser saves files itself. */}
-              {!config.hosted && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
-                    <a {...linkTo({ downloads: true })}>
-                      <ArrowDownToLine />
-                      <span>Downloads</span>
-                    </a>
-                  </SidebarMenuButton>
-                  {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
-                </SidebarMenuItem>
-              )}
+              <SidebarMenuItem>
+                <SidebarMenuButton asChild tooltip="Downloads" isActive={place.downloads && !place.connect}>
+                  <a {...linkTo({ downloads: true })}>
+                    <ArrowDownToLine />
+                    <span>Downloads</span>
+                  </a>
+                </SidebarMenuButton>
+                {activeDownloads > 0 && <SidebarMenuBadge>{activeDownloads}</SidebarMenuBadge>}
+              </SidebarMenuItem>
               {accounts.length > 0 && (
                 <>
                   <SidebarMenuItem>

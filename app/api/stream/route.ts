@@ -1,3 +1,4 @@
+import { HOSTED } from "@/lib/config";
 import type { NextRequest } from "next/server";
 import { need, withBook } from "@/lib/accounts";
 import { serveFile } from "@/lib/downloads/serve";
@@ -20,7 +21,7 @@ function serve(request: NextRequest) {
     const account = need(book, params.get("account"));
     const path = normalizeDir(params.get("path"));
     if (path === "/") throw new Refusal("Choose a file first.");
-    return serveFile(request, account, path, { download: params.get("dl") === "1" });
+    return serveFile(request, account, path, { download: params.get("dl") === "1", track: HOSTED });
   });
 }
 

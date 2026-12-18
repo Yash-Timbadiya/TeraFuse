@@ -36,18 +36,29 @@ import { TransferIllustration } from "./illustrations";
 
 /** The download list: what is running, waiting and finished, with the settings that decide how fast it goes. */
 export function Downloads() {
-  const { downloads } = useHub();
+  const { downloads, config } = useHub();
 
   return (
     <>
       <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">Downloads</h1>
-        <p className="mt-1 text-sm break-all text-muted-foreground">
-          {downloads ? `Saved to ${downloads.settings.folder}` : "Loading downloads…"}
+        {/* break-all is for a long folder path; a sentence wraps between words. */}
+        <p className={cn("mt-1 text-sm text-muted-foreground", !config.hosted && "break-all")}>
+          {!downloads
+            ? "Loading downloads…"
+            : config.hosted
+              ? "Your browser saves each file in its own download folder. This page shows how they are going."
+              : `Saved to ${downloads.settings.folder}`}
         </p>
       </div>
 
-      {downloads ? (
+      {downloads && config.hosted ? (
+        // grid-cols-1 lets the column shrink to a phone; an auto column grows with the chart.
+        <div className="grid min-w-0 grid-cols-1 gap-4">
+          <SpeedCard snapshot={downloads} />
+          <QueueCard snapshot={downloads} />
+        </div>
+      ) : downloads ? (
         <div className="grid min-w-0 items-start gap-4 @3xl/main:grid-cols-[minmax(0,1fr)_minmax(17rem,0.68fr)]">
           <div className="grid min-w-0 gap-4">
             <SpeedCard snapshot={downloads} />
@@ -82,11 +93,12 @@ const SPEED_CONFIG = {
 } satisfies ChartConfig;
 
 /** The last minute of speed, one reading a second. The figure above it says the same in words. */
-function SpeedGraph({ speeds }: { speeds: number[] }) {
+function SpeedGraph({ speeds, capped }: { speeds: number[]; capped: boolean }) {
   const data = speeds.map((speed, index) => ({ at: index - speeds.length + 1, speed }));
   return (
     // h-0 with flex-1: it takes the room the card has to spare, and never makes the card taller by itself.
-    <div className="h-0 min-h-24 w-full flex-1">
+    // Capped when the card is the whole width of the page: hosted mode has no settings column beside it to set its height.
+    <div className={cn("h-0 min-h-24 w-full flex-1", capped && "h-56 flex-none")}>
       <EvilAreaChart data={data} config={SPEED_CONFIG} animationType="none" curveType="monotone" className="h-full w-full">
         <EvilAreaChart.Tooltip valueFormatter={formatSpeed} />
         <EvilAreaChart.Area dataKey="speed" variant="gradient" isClickable={false} areaProps={{ isAnimationActive: false }} />
@@ -96,7 +108,7 @@ function SpeedGraph({ speeds }: { speeds: number[] }) {
 }
 
 function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
-  const { downloadSpeeds } = useHub();
+  const { downloadSpeeds, config } = useHub();
   const now = summarize(snapshot);
   const share = now.total > 0 ? Math.min(now.received / now.total, 1) : 0;
   const waiting = now.active - now.running;
@@ -114,10 +126,14 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
         {now.active === 0 ? (
-          <p className="text-sm text-muted-foreground">Transfers continue in the background while TeraFuse is running.</p>
+          <p className="text-sm text-muted-foreground">
+            {config.hosted
+              ? "A download you start shows up here while your browser receives it."
+              : "Transfers continue in the background while TeraFuse is running."}
+          </p>
         ) : (
           <>
-            <SpeedGraph speeds={downloadSpeeds} />
+            <SpeedGraph speeds={downloadSpeeds} capped={config.hosted} />
             <div>
               <div
                 className="h-3 overflow-hidden rounded-full bg-muted"
@@ -134,7 +150,11 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
             <dl className="grid grid-cols-3 gap-3 border-t pt-4">
               <Stat label="Still to come" value={formatBytes(Math.max(now.total - now.received, 0))} />
               <Stat label="Time left" value={formatDuration(now.secondsLeft) || "Working it out"} />
-              <Stat label="Connections" value={String(now.connections)} />
+              {config.hosted ? (
+                <Stat label="Downloading" value={formatCount(now.running, "file")} />
+              ) : (
+                <Stat label="Connections" value={String(now.connections)} />
+              )}
             </dl>
           </>
         )}
@@ -242,7 +262,7 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
 }
 
 function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
-  const { accounts, rereadDownloads } = useHub();
+  const { accounts, rereadDownloads, config } = useHub();
   const [problem, setProblem] = useState("");
   const { jobs } = snapshot;
   // Running first, then waiting, then stopped, then finished; newest first within the finished.
@@ -265,7 +285,7 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
     <Card className="gap-4 shadow-xs">
       <CardHeader className="gap-3">
         <CardTitle id="downloads-title" className="flex items-center gap-2">
-          Download queue
+          {config.hosted ? "Recent downloads" : "Download queue"}
           <Badge variant="secondary" className="tabular-nums">
             {jobs.length}
           </Badge>
@@ -273,14 +293,19 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
         {jobs.length > 0 && (
           <div className="col-span-full">
             <ButtonGroup className="max-w-full flex-wrap gap-y-1">
-              <Button variant="outline" size="sm" disabled={active === 0} onClick={() => run(actOnAllDownloads("pauseAll"))}>
-                <Pause />
-                Pause all
-              </Button>
-              <Button variant="outline" size="sm" disabled={stopped === 0} onClick={() => run(actOnAllDownloads("resumeAll"))}>
-                <Play />
-                Resume all
-              </Button>
+              {/* Hosted, the browser pauses and resumes its own downloads. */}
+              {!config.hosted && (
+                <>
+                  <Button variant="outline" size="sm" disabled={active === 0} onClick={() => run(actOnAllDownloads("pauseAll"))}>
+                    <Pause />
+                    Pause all
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={stopped === 0} onClick={() => run(actOnAllDownloads("resumeAll"))}>
+                    <Play />
+                    Resume all
+                  </Button>
+                </>
+              )}
               <Button variant="outline" size="sm" disabled={finished === 0} onClick={() => run(actOnAllDownloads("clearFinished"))}>
                 Clear finished
               </Button>
@@ -337,7 +362,8 @@ function describe(job: DownloadJob): string {
     case "downloading": {
       const left = job.speed > 0 ? formatDuration((job.size - job.received) / job.speed) : "";
       const servers = job.servers > 1 ? ` on ${job.servers} servers` : "";
-      return [progress, formatSpeed(job.speed), left && `${left} left`, `${formatCount(job.connections, "connection")}${servers}`]
+      const connections = job.connections > 0 && `${formatCount(job.connections, "connection")}${servers}`;
+      return [progress, formatSpeed(job.speed), left && `${left} left`, connections]
         .filter(Boolean)
         .join(" · ");
     }
@@ -354,7 +380,8 @@ function describe(job: DownloadJob): string {
 }
 
 function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<unknown>>) => Promise<void> }) {
-  const { accounts } = useHub();
+  const { accounts, config } = useHub();
+  const hosted = config.hosted;
   const [confirming, setConfirming] = useState(false);
   const account = accounts.find((candidate) => candidate.id === job.accountId);
   const Icon = KIND_ICONS[kindOf(job.name, false)];
@@ -421,12 +448,12 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
       </div>
 
       <div className="flex shrink-0 items-center gap-1">
-        {isActive(job) && (
+        {isActive(job) && !hosted && (
           <IconAction label="Pause" onClick={() => run(actOnDownload(job.id, "pause"))} name={`Pause ${job.name}`}>
             <Pause />
           </IconAction>
         )}
-        {(job.state === "paused" || job.state === "failed") && (
+        {(job.state === "paused" || job.state === "failed") && !hosted && (
           <IconAction
             label={job.state === "failed" ? "Try again" : "Resume"}
             onClick={() => run(actOnDownload(job.id, "resume"))}
@@ -435,16 +462,16 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
             <Play />
           </IconAction>
         )}
-        {job.state === "done" && (
+        {job.state === "done" && !hosted && (
           <IconAction label="Show in folder" onClick={() => run(actOnDownload(job.id, "reveal"))} name={`Show ${job.name} in its folder`}>
             <FolderOpen />
           </IconAction>
         )}
         <IconAction
-          label={unfinished ? "Cancel download" : "Remove from list (the file stays)"}
-          // Only an unfinished download with data on disk has something to lose.
-          onClick={() => (unfinished && job.received > 0 ? setConfirming(true) : run(removeDownload(job.id)))}
-          name={unfinished ? `Cancel ${job.name}` : `Remove ${job.name} from the list`}
+          label={hosted && isActive(job) ? "Stop download" : unfinished && !hosted ? "Cancel download" : "Remove from list (the file stays)"}
+          // Only an unfinished download with data on disk has something to lose; hosted, only a running one.
+          onClick={() => ((hosted ? isActive(job) : unfinished && job.received > 0) ? setConfirming(true) : run(removeDownload(job.id)))}
+          name={hosted && isActive(job) ? `Stop ${job.name}` : unfinished && !hosted ? `Cancel ${job.name}` : `Remove ${job.name} from the list`}
         >
           <X />
         </IconAction>
@@ -452,10 +479,14 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
       <Confirm
         open={confirming}
         onOpenChange={setConfirming}
-        title={`Cancel “${job.name}”?`}
-        description={`The ${formatBytes(job.received)} already downloaded is deleted from this computer. Pause it instead to keep it.`}
-        action="Cancel download"
-        busyAction="Cancelling…"
+        title={hosted ? `Stop “${job.name}”?` : `Cancel “${job.name}”?`}
+        description={
+          hosted
+            ? "Your browser's download of it stops with an error. Its download list can try it again later."
+            : `The ${formatBytes(job.received)} already downloaded is deleted from this computer. Pause it instead to keep it.`
+        }
+        action={hosted ? "Stop download" : "Cancel download"}
+        busyAction={hosted ? "Stopping…" : "Cancelling…"}
         keep="Keep downloading"
         run={async () => {
           await run(removeDownload(job.id));

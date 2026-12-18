@@ -45,7 +45,7 @@ export default function Hub() {
   const settings = use(load<AppConfig>("/api/config", epoch));
   const result = use(load<PublicAccount[]>("/api/accounts", epoch));
   const hosted = settings.ok && settings.data.hosted;
-  const feed = useDownloadFeed(settings.ok && !settings.data.hosted);
+  const feed = useDownloadFeed(settings.ok, hosted);
 
   function refresh() {
     forget();
@@ -124,7 +124,7 @@ export default function Hub() {
 
   const accounts = result.data;
   const requested = params.get("a") ?? "all";
-  const downloads = params.has("downloads") && !hosted;
+  const downloads = params.has("downloads");
   const place: Place = {
     scope: accounts.some((account) => account.id === requested) ? requested : "all",
     dir: params.get("dir") || "/",
@@ -186,9 +186,9 @@ export default function Hub() {
         {/* The sidebar's own provider shows tooltips at once; elsewhere they wait a moment, then follow each other at once. */}
         <TooltipProvider delayDuration={400}>
           <Rail place={place} variant="sidebar" />
-          <SidebarInset className="min-w-0 bg-canvas [&_[data-slot=card]]:shadow-none">
+          <SidebarInset className="min-w-0 bg-canvas **:data-[slot=card]:shadow-none">
             <SiteHeader place={place} onSearch={() => setSearching(true)} />
-            <div className="@container/main mx-auto flex w-full max-w-[1480px] flex-1 flex-col gap-4 px-4 py-6 md:gap-5 lg:px-8 lg:py-8">{view}</div>
+            <div className="@container/main mx-auto flex w-full max-w-370 flex-1 flex-col gap-4 px-4 py-6 md:gap-5 lg:px-8 lg:py-8">{view}</div>
           </SidebarInset>
           <CommandMenu place={place} open={searching} onOpenChange={setSearching} />
         </TooltipProvider>

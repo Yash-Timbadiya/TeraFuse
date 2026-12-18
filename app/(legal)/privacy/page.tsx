@@ -124,8 +124,12 @@ function Hosted() {
           copying and deleting. The files you upload, download or play also pass through the server on their way.
         </p>
         <p>
-          TeraFuse writes none of this to the server&apos;s disk. It stores no sessions, no file names and no files, and it has no
-          database.
+          TeraFuse writes none of this to the server&apos;s disk. It stores no sessions and no files, and it has no database.
+        </p>
+        <p>
+          To show the progress of a download, the server keeps its file name, size and speed in memory, next to a one-way fingerprint of
+          the account it came from, so that only browsers connected to that account see it. An entry goes when you clear it, at the latest
+          about six hours after the download ends, or when the server restarts.
         </p>
         {PASSWORD_LOGIN && (
           <p>

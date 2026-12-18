@@ -262,8 +262,8 @@ sign-up and no database:
 | --- | --- | --- |
 | Who can open it | Only this computer | Anyone with the address |
 | Where accounts are kept | `data/accounts.json` on your disk | Encrypted cookies in each visitor's browser |
-| What the server stores | Sessions, the download list | Nothing |
-| Downloads | Saved to your disk by the server, with a Downloads page | Passed through to the visitor's browser |
+| What the server stores | Sessions, the download list | Nothing on disk; recent downloads' names and progress in memory, for up to 6 hours |
+| Downloads | Saved to your disk by the server, with pause, resume and settings | Saved by the visitor's browser; the Downloads page shows progress and speed |
 | A folder | Saved as a folder | Sent as one `.zip` |
 | Sharing | TeraBox links | TeraBox links and direct links |
 
@@ -328,8 +328,10 @@ browser, holding only a few 2 MB blocks of each file in memory. Every download t
 server's bandwidth twice, once in and once out, and can be no faster than its line.
 
 - Ranges are supported, so video and sound can be played and skipped through in the page.
-- The browser's download list shows no total size or time left. Next.js sends streamed answers
-  without a `Content-Length`.
+- The browser's own download list shows no total size or time left, because Next.js sends streamed
+  answers without a `Content-Length`. The site's Downloads page does: the server counts what it
+  passes through (`lib/downloads/tracker.ts`) and reports progress, speed and time left to browsers
+  that hold the same account. It can stop a download; pausing and resuming stay with the browser.
 - A folder is sent as a `.zip` without compression, up to 5,000 files.
 - At most `TERAFUSE_RELAY_LIMIT` files (40 by default) are passed through at once over all
   visitors. The next request is told to try again shortly.
@@ -479,6 +481,7 @@ holds or receives the sessions, talks to TeraBox, and runs or passes through the
 | `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
 | `lib/downloads/relay.ts` | Passes one file through to a browser over several connections, in order |
+| `lib/downloads/tracker.ts` | Hosted mode: counts what is passed through, for the Downloads page |
 | `lib/downloads/serve.ts`, `zip.ts` | Ranges, file types and headers for passed-through files; the `.zip` writer |
 | `app/api/` | Routes the page calls: accounts, connect, quota, files, manage, upload, share, recycle, stream, zip, export, downloads, and `shared` for direct links |
 | `app/page.tsx`, `app/_landing/` | The home page at `/`, with the parallel download demo |
