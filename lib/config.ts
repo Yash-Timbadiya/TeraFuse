@@ -50,8 +50,14 @@ export const MIN_SECRET_LENGTH = 32;
 /** Accounts one browser may hold in hosted mode: they travel in cookies, which have a size limit. */
 export const HOSTED_ACCOUNT_LIMIT = 24;
 
-/** Connections to TeraBox behind one file that is passed through to a browser. */
-export const RELAY_CONNECTIONS = within(process.env.TERAFUSE_RELAY_CONNECTIONS, 1, 32, 8);
+/**
+ * Connections to TeraBox over all visitors, shared out evenly between the ones
+ * who are downloading. Each can hold 2 MB in memory.
+ */
+export const RELAY_TOTAL = within(process.env.TERAFUSE_RELAY_TOTAL, 1, 300, 64);
+
+/** The most connections behind one file, however few visitors there are. */
+export const RELAY_CONNECTIONS = within(process.env.TERAFUSE_RELAY_CONNECTIONS, 1, 300, 32);
 
 /** Files passed through at the same time, over all visitors. Further requests are asked to wait. */
 export const RELAY_LIMIT = within(process.env.TERAFUSE_RELAY_LIMIT, 1, 10_000, 40);

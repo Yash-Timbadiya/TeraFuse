@@ -70,6 +70,11 @@ type Window = { count: number; resetAt: number };
 const windows = new Map<string, Window>();
 const MAX_WINDOWS = 20_000;
 
+/** The visitor's address as the nearest proxy reports it. The first entry of X-Forwarded-For is whatever the visitor sent, so it is not used. */
+export function addressOf(request: Request): string {
+  return request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "direct";
+}
+
 /**
  * A simple brake for hosted mode: at most `max` requests of one kind per
  * visitor address in `seconds`. It counts in this process's memory, so it slows
@@ -78,10 +83,7 @@ const MAX_WINDOWS = 20_000;
  */
 export function limit(request: Request, kind: string, max: number, seconds: number): Response | null {
   if (!HOSTED) return null;
-  // The address the nearest proxy reports. The first entry of X-Forwarded-For is whatever the visitor sent, so it is not used.
-  const address =
-    request.headers.get("x-real-ip")?.trim() || request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "direct";
-  const key = `${kind}\n${address}`;
+  const key = `${kind}\n${addressOf(request)}`;
   const now = Date.now();
 
   const window = windows.get(key);

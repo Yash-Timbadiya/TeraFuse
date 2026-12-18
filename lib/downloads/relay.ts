@@ -1,7 +1,7 @@
 import https from "node:https";
 import type { IncomingMessage } from "node:http";
-import { RELAY_CONNECTIONS, RELAY_LIMIT } from "../config";
 import { ERRNO_BAD_RESPONSE, planDownload, TeraboxError, type DownloadPlan, type Session } from "../terabox";
+import { giveBack, grab, leave, shareOf, sit, type Seat } from "./pool";
 
 /**
  * Passes a TeraBox file through to a browser as it downloads.
@@ -21,7 +21,8 @@ import { ERRNO_BAD_RESPONSE, planDownload, TeraboxError, type DownloadPlan, type
  * crawled. An ordered stream is only as fast as its slowest block, so the
  * relay keeps a note of what each server delivers, sends work to the best one,
  * asks again for a block that is holding everything up, and only widens while
- * that makes the stream faster.
+ * that makes the stream faster, up to its share of the server's connections
+ * (see pool.ts).
  */
 
 const MIB = 1024 * 1024;
@@ -34,8 +35,10 @@ const ATTEMPTS = 6;
 const TICK_MS = 500;
 /** A stream runs this long at one width before it judges whether another connection helped. */
 const TRIAL_MS = 3_000;
-/** A wider stream has to be this much faster to be worth its extra connection. */
-const WORTH_IT = 1.2;
+/** Each trial widens by half. By one at a time, the gain past six connections would be too small to tell from noise. */
+const WIDEN_BY = 1.5;
+/** A wider stream has to be this much faster to be worth its extra connections. */
+const WORTH_IT = 1.15;
 /** The block that is due next is asked for again when its connection has, for this long, been this many times slower than the best server is known to be. */
 const STRAGGLER_AFTER_MS = 2_500;
 const STRAGGLER_FACTOR = 3;
@@ -74,22 +77,6 @@ export function planFor(session: Session, path: string, fresh = false): Promise<
     if (plans.get(key)?.plan === plan) plans.delete(key);
   });
   return plan;
-}
-
-let active = 0;
-
-/**
- * Takes one of the server's relay places, or returns null when all are taken.
- * The function that comes back gives the place up again; calling it twice is harmless.
- */
-export function takeRelayPlace(): (() => void) | null {
-  if (active >= RELAY_LIMIT) return null;
-  active++;
-  let held = true;
-  return () => {
-    if (held) active--;
-    held = false;
-  };
 }
 
 /** The link was refused or has run out: a fresh one may work. */
@@ -145,6 +132,8 @@ type Block = {
   start: number;
   /** Last byte, inclusive. */
   stop: number;
+  /** Given up to make room for other visitors; its bytes are asked for again later. */
+  dropped: boolean;
   /** Received and not yet handed on. */
   pieces: Uint8Array[];
   /** Bytes received so far, handed on or not. A request that is cut short is taken up again from here. */
@@ -164,6 +153,7 @@ type Block = {
 /**
  * Bytes `from` to `to` (inclusive) of a file, as a stream. `first` is a plan
  * the caller already has, which also fixes the size the stream must deliver.
+ * `who` is the visitor it is for, whose share of the connections it uses.
  * `onEnd` runs once, however the stream ends.
  */
 export function relay(
@@ -172,6 +162,7 @@ export function relay(
   first: DownloadPlan,
   from: number,
   to: number,
+  who: string,
   onEnd?: () => void,
 ): ReadableStream<Uint8Array> {
   let plan = first;
@@ -188,8 +179,11 @@ export function relay(
   let received = 0;
   let ended = false;
 
-  let width = Math.min(STARTING_WIDTH, RELAY_CONNECTIONS);
-  let settled = width >= RELAY_CONNECTIONS;
+  let seat: Seat | undefined;
+  let width = STARTING_WIDTH;
+  /** The width before the trial that is running, to go back to if it was no faster. */
+  let narrower = width;
+  let settled = false;
   let trialStart = 0;
   let trialBytes = 0;
   let lastRate = 0;
@@ -205,6 +199,7 @@ export function relay(
     ended = true;
     clearInterval(ticker);
     halt.abort();
+    if (seat) leave(seat);
     onEnd?.();
   }
 
@@ -286,7 +281,7 @@ export function relay(
 
   async function fetchBlock(block: Block): Promise<void> {
     let failure: unknown;
-    for (let attempt = 0; attempt < ATTEMPTS && !halt.signal.aborted; ) {
+    for (let attempt = 0; attempt < ATTEMPTS && !halt.signal.aborted && !block.dropped; ) {
       const server = pick();
       const local = new AbortController();
       const stop = () => local.abort();
@@ -323,19 +318,20 @@ export function relay(
         block.restart = undefined;
       }
     }
-    if (halt.signal.aborted) throw new Error("stopped");
+    if (halt.signal.aborted || block.dropped) throw new Error("stopped");
     console.error("relay: a block could not be fetched:", failure instanceof Error ? failure.message : failure);
     throw new TeraboxError("TeraBox stopped sending this file. Try the download again.", ERRNO_BAD_RESPONSE);
   }
 
   function fill() {
-    while (!ended && ahead.length < width && cursor <= to) {
+    while (!ended && seat && ahead.length < width && cursor <= to && grab(seat)) {
       const block: Block = {
         start: cursor,
         stop: Math.min(cursor + BLOCK_BYTES - 1, to),
         pieces: [],
         got: 0,
         done: false,
+        dropped: false,
         host: "",
         since: 0,
         sinceGot: 0,
@@ -350,8 +346,34 @@ export function relay(
     }
   }
 
+  /**
+   * Gives up the blocks furthest ahead until the stream is within its share.
+   * Waiting for them to be handed on would not do: a browser that has paused
+   * its download takes nothing, and would keep the connections from everyone.
+   */
+  function shrink(share: number) {
+    while (ahead.length > share) {
+      const last = ahead.pop() as Block;
+      last.dropped = true;
+      last.pieces = [];
+      last.restart?.();
+      cursor = last.start;
+      giveBack(seat as Seat);
+    }
+  }
+
   function tick() {
+    if (ended || !seat) return;
     const now = Date.now();
+    const share = shareOf(seat);
+    if (width > share) {
+      // Somebody else came. What was measured at the old width says nothing now, so start looking again from here.
+      width = narrower = share;
+      settled = false;
+      lastRate = 0;
+      if (trialStart > 0) [trialStart, trialBytes] = [now, received];
+    }
+    shrink(share);
 
     // The block everything waits for, crawling while a server is known to do far better: ask again for the rest of it.
     const head = ahead[0];
@@ -365,20 +387,29 @@ export function relay(
       }
     }
 
-    // One more connection, kept only if the stream got clearly faster for it.
+    // Wider, and kept only if the stream got clearly faster for it.
     if (!settled && trialStart > 0 && now - trialStart >= TRIAL_MS) {
       const rate = (received - trialBytes) / (now - trialStart);
-      if (lastRate === 0 || rate > lastRate * WORTH_IT) {
-        lastRate = rate;
-        if (width < RELAY_CONNECTIONS) width++;
-        else settled = true;
+      if (rate === 0) {
+        // Nothing is moving, as when the browser has paused: no reason to widen, and nothing to judge.
+        lastRate = 0;
+      } else if (lastRate === 0 || rate > lastRate * WORTH_IT) {
+        narrower = width;
+        if (width < share) {
+          lastRate = rate;
+          width = Math.min(Math.ceil(width * WIDEN_BY), share);
+        } else {
+          // As wide as allowed. If the share grows, the next trial starts from a fresh measurement.
+          lastRate = 0;
+        }
       } else {
-        width = Math.max(width - 1, 1);
+        width = narrower;
         settled = true;
       }
       [trialStart, trialBytes] = [now, received];
-      fill();
     }
+    // Connections others have given back since may be free now.
+    fill();
   }
 
   // Started with the first read, so a stream nobody ever reads leaves nothing running.
@@ -386,6 +417,8 @@ export function relay(
 
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
+      if (ended) return;
+      seat ??= sit(who);
       ticker ??= setInterval(tick, TICK_MS);
       for (;;) {
         fill();
@@ -408,6 +441,7 @@ export function relay(
         }
         if (head.done) {
           ahead.shift();
+          giveBack(seat);
           delivered++;
           continue;
         }
