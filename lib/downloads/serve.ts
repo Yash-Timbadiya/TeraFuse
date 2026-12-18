@@ -1,7 +1,9 @@
+import { addressOf } from "../guard";
 import { Refusal } from "../respond";
 import { type Session } from "../terabox";
 import { filesUnder } from "../walk";
-import { planFor, relay, takeRelayPlace } from "./relay";
+import { takeRelayPlace } from "./pool";
+import { planFor, relay } from "./relay";
 import { ownerOf, track } from "./tracker";
 import { zipStream, type ZipEntry } from "./zip";
 
@@ -115,11 +117,12 @@ export async function serveFile(
 
   if (request.method === "HEAD" || size === 0) return new Response(null, { status, headers });
 
-  const release = takeRelayPlace();
+  const who = addressOf(request);
+  const release = takeRelayPlace(who);
   if (!release) return busy();
   // The browser going away stops the fetching, even if the stream was never read.
   request.signal.addEventListener("abort", release, { once: true });
-  const body = relay(session, path, plan, first, last, release);
+  const body = relay(session, path, plan, first, last, who, release);
   // Listed on this browser's Downloads page while it goes through; a preview or a video seek is not.
   const shown = options.track && options.download
     ? track(body, { owner: ownerOf(session.ndus), path, name: plan.name, size, exact: true, start: first })
@@ -148,7 +151,8 @@ export async function serveZip(
   }
   if (files.length === 0) throw new Refusal("That folder has no files in it.", 404);
 
-  const release = takeRelayPlace();
+  const who = addressOf(request);
+  const release = takeRelayPlace(who);
   if (!release) return busy();
   request.signal.addEventListener("abort", release, { once: true });
 
@@ -160,7 +164,7 @@ export async function serveZip(
         name: [top, ...file.under.map(zipPart), zipPart(file.name)].join("/"),
         mtime: plan.mtime || file.mtime,
         size: plan.size,
-        open: () => (plan.size === 0 ? new ReadableStream({ start: (c) => c.close() }) : relay(account, file.path, plan, 0, plan.size - 1)),
+        open: () => (plan.size === 0 ? new ReadableStream({ start: (c) => c.close() }) : relay(account, file.path, plan, 0, plan.size - 1, who)),
       };
     }
   }

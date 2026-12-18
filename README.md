@@ -323,7 +323,7 @@ nothing else.
 
 A browser cannot fetch from TeraBox's file servers itself: the fast links only answer the phone
 app, and they do not allow other websites. So the server fetches each file over several connections
-(`TERAFUSE_RELAY_CONNECTIONS`, 8 by default), puts the parts in order and streams them to the
+(up to `TERAFUSE_RELAY_CONNECTIONS`, 32 by default), puts the parts in order and streams them to the
 browser, holding only a few 2 MB blocks of each file in memory. Every download therefore uses your
 server's bandwidth twice, once in and once out, and can be no faster than its line.
 
@@ -333,7 +333,11 @@ server's bandwidth twice, once in and once out, and can be no faster than its li
   passes through (`lib/downloads/tracker.ts`) and reports progress, speed and time left to browsers
   that hold the same account. It can stop a download; pausing and resuming stay with the browser.
 - A folder is sent as a `.zip` without compression, up to 5,000 files.
-- At most `TERAFUSE_RELAY_LIMIT` files (40 by default) are passed through at once over all
+- All visitors share `TERAFUSE_RELAY_TOTAL` connections (64 by default). One visitor alone can use
+  them all, two get half each, and so on; a visitor's part is split over that visitor's files. A
+  file starts with 2 connections and only gets more while they make it faster. Visitors are told
+  apart by address, so people behind one router count as one.
+- At most `TERAFUSE_RELAY_LIMIT` files (40 by default, half of them for one visitor) are passed through at once over all
   visitors. The next request is told to try again shortly.
 
 ### Direct links
@@ -422,7 +426,8 @@ On your own computer TeraFuse needs no configuration. Copy [`.env.example`](.env
 | `TERAFUSE_MODE` | local | `hosted` opens the app to visitors. See [Host it for other people](#host-it-for-other-people). Set it for the build too. |
 | `TERAFUSE_SECRET` | none | Required in hosted mode: at least 32 random characters that encrypt cookies and direct links. |
 | `TERAFUSE_DIRECT_LINKS` | on | Hosted mode only. `off` removes direct links. |
-| `TERAFUSE_RELAY_CONNECTIONS` | 8 | Hosted mode only. Connections to TeraBox behind each file passed through to a browser, 1 to 32. |
+| `TERAFUSE_RELAY_TOTAL` | 64 | Hosted mode only. Connections to TeraBox over all visitors, 1 to 300, shared evenly between those downloading. Each can hold 2 MB in memory. |
+| `TERAFUSE_RELAY_CONNECTIONS` | 32 | Hosted mode only. The most connections behind one file, 1 to 300. |
 | `TERAFUSE_RELAY_LIMIT` | 40 | Hosted mode only. Files passed through at the same time over all visitors. |
 | `NEXT_PUBLIC_SITE_URL` | `http://127.0.0.1:3000` | The site's public address, for canonical links, the sitemap and the share image. Read at build time. |
 
@@ -481,6 +486,7 @@ holds or receives the sessions, talks to TeraBox, and runs or passes through the
 | `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
 | `lib/downloads/relay.ts` | Passes one file through to a browser over several connections, in order |
+| `lib/downloads/pool.ts` | Hosted mode: shares the connections between visitors |
 | `lib/downloads/tracker.ts` | Hosted mode: counts what is passed through, for the Downloads page |
 | `lib/downloads/serve.ts`, `zip.ts` | Ranges, file types and headers for passed-through files; the `.zip` writer |
 | `app/api/` | Routes the page calls: accounts, connect, quota, files, manage, upload, share, recycle, stream, zip, export, downloads, and `shared` for direct links |
