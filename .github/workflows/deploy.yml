@@ -1,0 +1,92 @@
+# Builds TeraFuse in hosted mode and puts it live on the server on every push
+# to main. The server only installs production dependencies and restarts;
+# building there takes too long on 1 GB of memory.
+#
+# Repository secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS.
+# Repository variable: SITE_URL (the public address, read at build time).
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one to finish.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    env:
+      TERAFUSE_MODE: hosted
+      NEXT_PUBLIC_SITE_URL: ${{ vars.SITE_URL }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Type-check
+        run: pnpm exec tsc --noEmit -p .
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build
+        run: pnpm build
+
+      - name: Bundle
+        run: |
+          tar czf release.tgz \
+            --exclude=.next/cache \
+            .next public package.json pnpm-lock.yaml next.config.ts tsconfig.json scripts/deploy-remote.sh
+          ls -lh release.tgz
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Upload and switch
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          USER: ${{ secrets.DEPLOY_USER }}
+          RELEASE: ${{ github.sha }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          DIR="/opt/terafuse/releases/$RELEASE"
+          $SSH "$USER@$HOST" "rm -rf '$DIR' && mkdir -p '$DIR'"
+          scp -i ~/.ssh/deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes release.tgz "$USER@$HOST:$DIR/release.tgz"
+          $SSH "$USER@$HOST" "cd '$DIR' && tar xzf release.tgz && rm release.tgz && bash scripts/deploy-remote.sh"
+
+      - name: Check the public site
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          curl -fsS --retry 5 --retry-delay 3 -o /dev/null "$SITE_URL/"
+          test "$(curl -fsS "$SITE_URL/api/accounts")" = "[]"
+          echo "Public site answers, and a new visitor sees no accounts."

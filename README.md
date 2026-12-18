@@ -304,6 +304,21 @@ requests, which fits the 4.5 MB limit some of those hosts have, but a download l
 the file takes, and a host that cuts requests off after a few minutes will cut large downloads
 off too.
 
+### Deploy on every push
+
+`.github/workflows/deploy.yml` builds in hosted mode on GitHub's runners and puts each push to
+`main` live on a Linux server over SSH. The server only installs production dependencies, so a
+small machine is enough. Each build goes to `/opt/terafuse/releases/<commit>` and
+`/opt/terafuse/current` points at the live one. `scripts/deploy-remote.sh` switches that link,
+restarts the `terafuse` systemd service, and goes back to the previous release if the new one does
+not answer within a minute. The newest three releases are kept.
+
+It needs repository secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (a key used for nothing
+else) and `DEPLOY_KNOWN_HOSTS` (the server's host key line), and a repository variable `SITE_URL`.
+The server keeps `TERAFUSE_SECRET` and the other settings in its own environment file, which the
+workflow never reads. The deploy user should be allowed `sudo systemctl restart terafuse` and
+nothing else.
+
 ### How downloads work when hosted
 
 A browser cannot fetch from TeraBox's file servers itself: the fast links only answer the phone
