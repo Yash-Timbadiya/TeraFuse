@@ -131,7 +131,7 @@ function cookieHeader(jar: Cookie[], hostname: string): string {
 type Probe = { response: IncomingMessage; url: URL };
 
 /** Asks for the first byte, following redirects the way a browser would until an address answers with the file. */
-type ProbeOptions = { validate: (url: URL) => void; agent: https.Agent };
+type ProbeOptions = { validate: (url: URL) => void; agent: https.Agent; signal: AbortSignal };
 
 async function open(url: URL, jar: Cookie[], hops = 0, options?: ProbeOptions): Promise<Probe> {
   options?.validate(url);
@@ -155,12 +155,13 @@ async function open(url: URL, jar: Cookie[], hops = 0, options?: ProbeOptions): 
     };
 
     const transport = url.protocol === "http:" ? http : https;
-    const request = transport.request(url, { method: "GET", headers, agent: options?.agent }, (response) => {
-      rememberCookies(jar, url, response);
+    const request = transport.request(url, { method: "GET", headers, agent: options?.agent, signal: options?.signal }, (response) => {
+      if (!options) rememberCookies(jar, url, response);
       const status = response.statusCode ?? 0;
       const location = response.headers.location;
       if (status >= 300 && status < 400 && location) {
-        response.resume();
+        if (options) response.destroy();
+        else response.resume();
         if (hops >= MAX_HOPS) {
           finish(() => reject(new TransferError("The link redirected too many times.")));
           return;
@@ -190,7 +191,7 @@ async function open(url: URL, jar: Cookie[], hops = 0, options?: ProbeOptions): 
       const reason =
         error.code === "ENOTFOUND"
           ? "the address could not be found"
-          : error.code === "ETIMEDOUT"
+          : error.code === "ETIMEDOUT" || options?.signal.aborted
             ? "the server did not answer in time"
             : error.code === "ECONNREFUSED"
               ? "the server refused the connection"

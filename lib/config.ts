@@ -43,8 +43,9 @@ export const DEFAULT_DOWNLOAD_DIR = resolved(
  */
 export const HOSTED = (process.env.TERAFUSE_MODE ?? "").trim().toLowerCase() === "hosted";
 
-/** Exact HTTPS hostnames the operator trusts as public CDN origins. */
+/** Exact HTTPS hosts, or `*` to allow public HTTPS file links. */
 export const DOWNLOAD_HOSTS = (process.env.TERAFUSE_DOWNLOAD_HOSTS ?? "").toLowerCase().split(/[,\s]+/).filter(Boolean);
+export const DOWNLOAD_BLOCK_IPS = (process.env.TERAFUSE_DOWNLOAD_BLOCK_IPS ?? "").split(/[,\s]+/).filter(Boolean);
 
 /** Encrypts what a browser keeps for the server. Required in hosted mode; made up and saved in the data folder otherwise. */
 export const SECRET = (process.env.TERAFUSE_SECRET ?? "").trim();

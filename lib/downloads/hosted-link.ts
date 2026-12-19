@@ -3,7 +3,8 @@ import { lookup } from "node:dns";
 import https from "node:https";
 import type { IncomingMessage } from "node:http";
 import { BlockList, isIP } from "node:net";
-import { DOWNLOAD_HOSTS } from "../config";
+import { networkInterfaces } from "node:os";
+import { DOWNLOAD_BLOCK_IPS, DOWNLOAD_HOSTS } from "../config";
 import { addressOf } from "../guard";
 import { Refusal } from "../respond";
 import { planLink, type LinkPlan } from "./link";
@@ -12,13 +13,24 @@ import { relay } from "./relay";
 import { disposition, rangeOf } from "./serve";
 import { track } from "./tracker";
 
-const PRIVATE = new BlockList();
+const BLOCKED = new BlockList();
 for (const [base, bits] of [
   ["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8],
   ["169.254.0.0", 16], ["172.16.0.0", 12], ["192.0.0.0", 24], ["192.0.2.0", 24],
   ["192.88.99.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["198.51.100.0", 24],
   ["203.0.113.0", 24], ["224.0.0.0", 3],
-] as const) PRIVATE.addSubnet(base, bits);
+  ["168.63.129.16", 32],
+] as const) BLOCKED.addSubnet(base, bits);
+
+// Include the machine's addresses even when an interface has a globally routed IP.
+for (const addresses of Object.values(networkInterfaces())) {
+  for (const entry of addresses ?? []) {
+    if (entry.family === "IPv4") BLOCKED.addAddress(entry.address);
+  }
+}
+for (const address of DOWNLOAD_BLOCK_IPS) {
+  if (isIP(address) === 4) BLOCKED.addAddress(address);
+}
 
 const agent = new https.Agent({
   keepAlive: true,
@@ -27,7 +39,7 @@ const agent = new https.Agent({
   family: 4,
   lookup(host, options, callback) {
     lookup(host, { family: 4, all: true }, (error, addresses) => {
-      const publicAddresses = addresses?.filter(({ address }) => !PRIVATE.check(address)) ?? [];
+      const publicAddresses = addresses?.filter(({ address }) => !BLOCKED.check(address)) ?? [];
       if (error || publicAddresses.length === 0) {
         callback(error ?? new Error("No public IPv4 address"), "", 4);
       } else if (options.all) {
@@ -40,8 +52,12 @@ const agent = new https.Agent({
 });
 
 function validate(url: URL): void {
-  if (url.protocol !== "https:" || url.port || url.username || url.password || isIP(url.hostname) ||
-      !DOWNLOAD_HOSTS.includes(url.hostname)) {
+  const host = url.hostname.replace(/\.$/, "");
+  if (url.protocol !== "https:" || url.port || url.username || url.password || isIP(host) || !host.includes(".") ||
+      /\.(?:localhost|local|internal|home\.arpa)$/.test(host)) {
+    throw new Refusal("Use a public HTTPS file link without a custom port.");
+  }
+  if (!DOWNLOAD_HOSTS.includes("*") && !DOWNLOAD_HOSTS.includes(host)) {
     throw new Refusal("Use an HTTPS link from one of the CDN hosts shown on Downloads.");
   }
 }
@@ -69,7 +85,7 @@ export async function prepareHostedLink(request: Request, input: Record<string, 
   if ((active.get(owner) ?? 0) >= parallel) throw new Refusal("Your parallel download limit is reached. Wait for a download to finish or raise the limit.", 429);
   const release = takeRelayPlace(addressOf(request));
   if (!release) throw new Refusal("The server is busy. Try again shortly.", 503);
-  const plan = await planLink(url, { validate, agent }).finally(release);
+  const plan = await planLink(url, { validate, agent, signal: AbortSignal.timeout(25_000) }).finally(release);
   const now = Date.now();
   for (const [key, ticket] of tickets) {
     if (ticket.expires <= now) tickets.delete(key);
