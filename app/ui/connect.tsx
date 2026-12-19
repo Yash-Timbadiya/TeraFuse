@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState, type FormEvent, type ReactNode } from "react";
-import { CircleAlert, CircleCheck, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole, Mail, QrCode, RotateCw } from "lucide-react";
+import { ArrowRight, CircleAlert, CircleCheck, Eye, EyeOff, Gauge, KeyRound, LoaderCircle, LockKeyhole, Mail, QrCode, RotateCw } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -142,14 +143,24 @@ export function Connect() {
         </Card>
       </div>
 
-      <div className="mx-auto mt-5 flex max-w-2xl gap-2 text-xs leading-relaxed text-muted-foreground">
-        <LockKeyhole className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <p>
+      <div className="mx-auto mt-5 max-w-2xl text-center text-xs leading-relaxed text-muted-foreground">
+        <p className="text-balance">
+          <LockKeyhole className="mr-2 inline-block size-3.5 align-text-bottom" aria-hidden="true" />
           {config.hosted
             ? "Signing in gives this browser a TeraBox session. It is kept encrypted in a cookie in this browser, passes through this site’s server on its way to TeraBox, and is not stored on the server. Disconnecting an account removes it."
             : "Signing in gives TeraFuse a TeraBox session. It is stored on this computer and only sent to TeraBox."}
         </p>
       </div>
+      {(!config.hosted || config.downloadHosts?.length) ? (
+        <aside className="mt-8 flex flex-col items-center gap-4 rounded-xl border border-link/25 bg-link/5 p-5 text-center sm:flex-row sm:text-left">
+          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-link/10 text-link"><Gauge className="size-5" aria-hidden="true" /></span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">Download from a slow CDN</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Paste a direct file link to download in parallel when the server supports byte ranges. No TeraBox account needed.</p>
+          </div>
+          <Button asChild><Link href="/downloads">Open Downloads <ArrowRight aria-hidden="true" /></Link></Button>
+        </aside>
+      ) : null}
     </div>
   );
 }
@@ -253,7 +264,7 @@ function QrSignIn({ onConnected, others }: { onConnected: (result: Connected) =>
 
   return (
     <div className="mx-auto grid max-w-2xl items-start gap-6 @2xl/main:grid-cols-[auto_minmax(0,1fr)] @2xl/main:gap-10">
-      <div className="grid justify-items-center gap-3 @2xl/main:justify-items-start">
+      <div className="grid justify-items-center gap-3">
         <div className="grid size-52 place-items-center ring-4 ring-link/5 overflow-hidden rounded-xl border bg-white p-2">
           {view.step === "code" ? (
             // A data URL made by the server from TeraBox's code: nothing for next/image to optimise.
@@ -271,7 +282,7 @@ function QrSignIn({ onConnected, others }: { onConnected: (result: Connected) =>
             </div>
           )}
         </div>
-        <p className="flex min-h-5 items-center gap-2 text-sm text-muted-foreground" role="status" aria-live="polite">
+        <p className="flex min-h-5 items-center justify-center gap-2 text-center text-sm text-muted-foreground" role="status" aria-live="polite">
           {view.step === "loading" ? (
             "Getting a code from TeraBox…"
           ) : view.step === "code" ? (

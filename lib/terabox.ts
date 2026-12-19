@@ -427,6 +427,14 @@ export type DownloadPlan = {
   /** Unix seconds, and TeraBox's checksum when it gave one: together they tell a browser whether a half-finished download is still of the same file. */
   mtime: number;
   md5?: string;
+  /**
+   * False when the server does not accept byte ranges and ignores the Range
+   * header (a pasted link's server may). Then the file is fetched in one
+   * stream. TeraBox's own servers always take ranges, so it is left out there.
+   */
+  ranges?: boolean;
+  /** Where the bytes come from, for messages: "TeraBox" unless it is a pasted link. */
+  source?: string;
 };
 
 function httpsUrls(list: unknown): string[] {

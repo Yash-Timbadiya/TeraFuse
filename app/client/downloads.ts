@@ -88,7 +88,24 @@ export function saveDownloadSettings(settings: DownloadSettings) {
   return post<DownloadsSnapshot>("/api/downloads/settings", "PUT", settings);
 }
 
+/** Queues a file from a pasted link. The server checks the link first, so this can take a moment to answer. */
+export function queueDownloadLink(url: string) {
+  return post<DownloadsAdded>("/api/downloads/link", "POST", { url });
+}
+
 /** Says how a request to download went, in a toast that can open the download list. */
+export async function startHostedLink(url: string, connections: number, parallel: number): Promise<Result<DownloadsAdded>> {
+  const result = await post<{ href: string }>("/api/downloads/link", "POST", { url, connections, parallel });
+  if (!result.ok) return result;
+  const link = document.createElement("a");
+  link.href = result.data.href;
+  link.download = "";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  return { ok: true, data: { added: 1, skipped: 0, truncated: false } };
+}
+
 function report(result: Result<DownloadsAdded>, id: string | number | undefined): void {
   if (!result.ok) {
     toast.error(result.error, { id });

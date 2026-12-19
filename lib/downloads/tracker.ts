@@ -15,6 +15,7 @@ type Transfer = {
   id: string;
   /** A hash of the account's session: which browsers may see this transfer. */
   owner: string;
+  source?: string;
   path: string;
   name: string;
   /** Bytes of the whole file. For a .zip, the files' sizes added up: the archive is a little larger. */
@@ -73,7 +74,7 @@ function speedOf(transfer: Transfer, now: number): number {
  */
 export function track(
   body: ReadableStream<Uint8Array>,
-  info: { owner: string; path: string; name: string; size: number; exact: boolean; start: number },
+  info: { owner: string; path: string; name: string; size: number; exact: boolean; start: number; source?: string },
 ): ReadableStream<Uint8Array> {
   tidy();
   const now = Date.now();
@@ -83,6 +84,7 @@ export function track(
   const transfer: Transfer = resumed ?? {
     id: randomBytes(6).toString("base64url"),
     owner: info.owner,
+    source: info.source,
     path: info.path,
     name: info.name,
     size: info.size,
@@ -165,6 +167,7 @@ export function transfersOf(owners: Map<string, string>): DownloadJob[] {
       id: transfer.id,
       accountId,
       path: transfer.path,
+      source: transfer.source,
       name: transfer.name,
       size: Math.max(transfer.size, transfer.state === "done" ? received : 0),
       target: "",

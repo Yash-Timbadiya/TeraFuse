@@ -54,8 +54,12 @@ export type DownloadState = "queued" | "starting" | "downloading" | "paused" | "
 export type DownloadJob = {
   id: string;
   accountId: string;
-  /** The file's path in TeraBox. */
+  /** The file's path in TeraBox; for a pasted link, the link itself. */
   path: string;
+  /** Set when the file is fetched from a pasted link instead of an account; `accountId` is then empty. */
+  link?: string;
+  /** Public CDN hostname for a hosted transfer. */
+  source?: string;
   name: string;
   /** Bytes. The listing's figure until the download starts, TeraBox's own after that. */
   size: number;
@@ -113,6 +117,7 @@ export type FileChange =
 
 /** What the server is set up to do, so the page can show the right things. */
 export type AppConfig = {
+  downloadHosts?: string[];
   /** True on a public address, where each browser keeps its own accounts and downloads go to the browser. */
   hosted: boolean;
   /** Accounts one browser can connect; 0 means no limit. */

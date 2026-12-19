@@ -49,7 +49,7 @@ export function shownType(name: string): string | undefined {
 }
 
 /** A Content-Disposition value that carries any file name: a plain fallback, and the real name encoded. */
-function disposition(kind: "inline" | "attachment", name: string): string {
+export function disposition(kind: "inline" | "attachment", name: string): string {
   const plain = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
   const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `${kind}; filename="${plain}"; filename*=UTF-8''${encoded}`;
@@ -63,7 +63,7 @@ function busy(): Response {
 }
 
 /** The one range a request asks for, as [first, last] byte; null when it asks for the whole file; "bad" when it cannot be met. */
-function rangeOf(header: string | null, size: number): [number, number] | null | "bad" {
+export function rangeOf(header: string | null, size: number): [number, number] | null | "bad" {
   if (!header) return null;
   const match = /^bytes=(\d*)-(\d*)$/.exec(header.trim());
   // Several ranges at once are legal but no browser sends them for a download; the whole file is a valid answer.

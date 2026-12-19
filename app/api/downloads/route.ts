@@ -13,7 +13,7 @@ import type { DownloadRequest } from "@/lib/types";
 /** The download list with live progress, and the download settings. */
 export async function GET(request: NextRequest) {
   // Hosted: what the server is passing through to this browser's own downloader right now.
-  if (HOSTED) return withBook(request, async (book) => Response.json(hostedSnapshot(book)));
+  if (HOSTED) return withBook(request, async (book) => Response.json(hostedSnapshot(book, request)));
   const blocked = guardLocal(request);
   if (blocked) return blocked;
   try {
@@ -67,8 +67,8 @@ export async function PATCH(request: NextRequest) {
       const body = await readJson(request);
       if (body instanceof Response) return body;
       if (body.action !== "clearFinished") return Response.json({ error: "Your browser pauses and resumes its own downloads." }, { status: 400 });
-      clearFinishedTransfers(ownersIn(book));
-      return Response.json(hostedSnapshot(book));
+      clearFinishedTransfers(ownersIn(book, request));
+      return Response.json(hostedSnapshot(book, request));
     });
   }
   const blocked = guardLocal(request);

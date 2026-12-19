@@ -93,6 +93,8 @@ author's test a 647 MB file went from **55 KB/s (over three hours) to 9 MB/s (71
 **Fast, resumable downloads**
 
 - Download a file or a whole folder over 1 to 100 connections per file.
+- Paste a direct link (a CDN video address, for one) on the Downloads page and it gets the same
+  multi-connection pull whenever its server accepts byte ranges.
 - Pause, resume and cancel. Downloads run in the app's server, so they continue while the page is
   closed and carry on from where they stopped after a restart.
 - Live speed, progress, time left and connection count.
@@ -222,6 +224,40 @@ pause, resume and cancel.
 - Files go to `Downloads/TeraFuse` in your user folder unless you change it on the Downloads page.
   A downloaded folder keeps its subfolders.
 - While a file is downloading it is `<name>.part`, with a small `<name>.part.json` beside it.
+
+### Download from a link
+
+Open `/downloads` from the connect screen, or use Downloads in the dashboard.
+Both pages show the same progress and history. The standalone page also puts
+the link, connection count, parallel file limit and save folder in one form.
+
+On a public server, set `TERAFUSE_MODE=hosted` and add a comma-separated list
+of exact, trusted CDN hostnames to `TERAFUSE_DOWNLOAD_HOSTS` (for example,
+`srv44.zload.cc`). Include any trusted hosts the CDN redirects to. Hosted CDN
+downloads start with four connections per file and a one-file parallel limit.
+The browser places files in its own download folder and controls any save
+prompt. Hosted progress and prepared links are held in the server process,
+so use a single instance or sticky routing for the download endpoints.
+
+### Local direct links
+
+**Download from a link** on the Downloads page takes a direct file address: a CDN video link with its
+token (such as `remote_control.php?file=…mp4&acctoken=…`), a download button's address, or any URL
+that answers with the file itself. The link is checked before it is queued, so an expired, forbidden
+or web-page link is refused on the spot with a reason to act on.
+
+- If the server accepts byte ranges, the file is cut into blocks and fetched over the connections set
+  below, the same engine TeraBox files use; pause and resume continue where it stopped.
+- If the server ignores ranges and always sends the whole file, it is fetched in one stream instead;
+  pause and resume then start that file again from the beginning.
+- Requests carry a desktop Chrome user agent and keep cookies set along the redirects a link makes.
+- The filename comes from `Content-Disposition`, then the address, then the content type.
+- Nothing about the link is kept beyond its list entry, so a link with a short-lived token works while
+  the token lasts. Once the server refuses it, open it again in the browser and paste a fresh link.
+
+How much faster it is depends on what the server limits. Many CDNs cap each connection but allow
+several at once, which this multiplies; a cap tied to the link's token applies to every connection
+together and nothing can multiply that.
 
 ### Why it is fast
 
@@ -484,6 +520,7 @@ holds or receives the sessions, talks to TeraBox, and runs or passes through the
 | `lib/direct.ts` | Direct links: what one holds and what it may read |
 | `lib/walk.ts` | Walks a folder tree and adds up sizes, for the export and for folders as `.zip` |
 | `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
+| `lib/downloads/link.ts` | Checks a pasted link and plans its download: name, size, whether the server takes byte ranges |
 | `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
 | `lib/downloads/relay.ts` | Passes one file through to a browser over several connections, in order |
 | `lib/downloads/pool.ts` | Hosted mode: shares the connections between visitors |

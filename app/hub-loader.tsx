@@ -25,11 +25,11 @@ function Opening() {
 // so it has nothing useful to render on the server.
 const Hub = dynamic(() => import("./hub"), { ssr: false, loading: Opening });
 
-export function HubLoader() {
+export function HubLoader({ downloadsPage = false }: { downloadsPage?: boolean }) {
   return (
     <NuqsAdapter>
       <Suspense fallback={<Opening />}>
-        <Hub />
+        <Hub downloadsPage={downloadsPage} />
       </Suspense>
     </NuqsAdapter>
   );
