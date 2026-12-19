@@ -119,16 +119,16 @@ author's test a 647 MB file went from **55 KB/s (over three hours) to 9 MB/s (71
 All screenshots use demo data. Most were taken before uploads, sharing and the recycle bin were
 added, so the sidebar and the menus now hold a few more entries than they show.
 
-| | |
-| --- | --- |
-| **All accounts, dark theme** | **Downloads** |
-| ![All accounts in the dark theme](public/screenshots/overview-dark.png) | ![Downloads page with live speed](public/screenshots/downloads-dark.png) |
-| **A folder merged from two accounts, with a row's menu open** | **Downloads, light theme** |
-| ![Folder view with the row menu open](public/screenshots/folder-actions.png) | ![Downloads page in the light theme](public/screenshots/downloads-light.png) |
-| **A file's details** | **The command menu (Ctrl K)** |
-| ![Side panel with one file's details and actions](public/screenshots/file-details.png) | ![Command menu searching for a file name](public/screenshots/command-menu.png) |
-| **The home page** | **Connecting an account** |
-| ![TeraFuse home page with the parallel download demo](public/screenshots/home-light.png) | ![The page for connecting an account](public/screenshots/connect.png) |
+|                                                                                          |                                                                                |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| **All accounts, dark theme**                                                             | **Downloads**                                                                  |
+| ![All accounts in the dark theme](public/screenshots/overview-dark.png)                  | ![Downloads page with live speed](public/screenshots/downloads-dark.png)       |
+| **A folder merged from two accounts, with a row's menu open**                            | **Downloads, light theme**                                                     |
+| ![Folder view with the row menu open](public/screenshots/folder-actions.png)             | ![Downloads page in the light theme](public/screenshots/downloads-light.png)   |
+| **A file's details**                                                                     | **The command menu (Ctrl K)**                                                  |
+| ![Side panel with one file's details and actions](public/screenshots/file-details.png)   | ![Command menu searching for a file name](public/screenshots/command-menu.png) |
+| **The home page**                                                                        | **Connecting an account**                                                      |
+| ![TeraFuse home page with the parallel download demo](public/screenshots/home-light.png) | ![The page for connecting an account](public/screenshots/connect.png)          |
 
 ## Quick start
 
@@ -267,11 +267,11 @@ together and nothing can multiply that.
 TeraBox decides a download's speed limit from the client that asks for the link. Measured on two
 free accounts in December 2026:
 
-| Link asked for as | Limit TeraBox set |
-| --- | --- |
-| A browser | 30 KB/s |
+| Link asked for as  | Limit TeraBox set                  |
+| ------------------ | ---------------------------------- |
+| A browser          | 30 KB/s                            |
 | The Windows client | 50 KB/s, shared by all connections |
-| The phone app | about 1 MB/s per connection |
+| The phone app      | about 1 MB/s per connection        |
 
 So TeraFuse asks the way the phone app does, and uses the call the apps use for multi-server
 downloads (`locatedownload`), which names every file server holding the file. Connections are spread
@@ -282,10 +282,10 @@ On a line that carries about 10 MB/s, a 647 MB file went from 55 KB/s (over thre
 
 ### Tuning
 
-| Setting | Range | Default | Advice |
-| --- | --- | --- | --- |
-| Connections per file | 1 to 100 | 16 | Each connection gets about 1 MB/s, so use roughly as many as your line has MB/s. |
-| Files at the same time | 1 to 5 | 2 | Each file gets its own connections. |
+| Setting                | Range    | Default | Advice                                                                           |
+| ---------------------- | -------- | ------- | -------------------------------------------------------------------------------- |
+| Connections per file   | 1 to 100 | 16      | Each connection gets about 1 MB/s, so use roughly as many as your line has MB/s. |
+| Files at the same time | 1 to 5   | 2       | Each file gets its own connections.                                              |
 
 On the 10 MB/s line above, 16, 32 and 64 connections were equally fast, because 16 already filled
 it. More connections than your line can carry add nothing.
@@ -297,14 +297,14 @@ These figures are measurements, not promises. TeraBox can change its limits with
 By default TeraFuse serves one owner on one computer. **Hosted mode** opens it to visitors, with no
 sign-up and no database:
 
-| | On your computer (default) | Hosted |
-| --- | --- | --- |
-| Who can open it | Only this computer | Anyone with the address |
-| Where accounts are kept | `data/accounts.json` on your disk | Encrypted cookies in each visitor's browser |
-| What the server stores | Sessions, the download list | Nothing on disk; recent downloads' names and progress in memory, for up to 6 hours |
-| Downloads | Saved to your disk by the server, with pause, resume and settings | Saved by the visitor's browser; the Downloads page shows progress and speed |
-| A folder | Saved as a folder | Sent as one `.zip` |
-| Sharing | TeraBox links | TeraBox links and direct links |
+|                         | On your computer (default)                                        | Hosted                                                                             |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Who can open it         | Only this computer                                                | Anyone with the address                                                            |
+| Where accounts are kept | `data/accounts.json` on your disk                                 | Encrypted cookies in each visitor's browser                                        |
+| What the server stores  | Sessions, the download list                                       | Nothing on disk; recent downloads' names and progress in memory, for up to 6 hours |
+| Downloads               | Saved to your disk by the server, with pause, resume and settings | Saved by the visitor's browser; the Downloads page shows progress and speed        |
+| A folder                | Saved as a folder                                                 | Sent as one `.zip`                                                                 |
+| Sharing                 | TeraBox links                                                     | TeraBox links and direct links                                                     |
 
 ### Set it up
 
@@ -418,11 +418,11 @@ directly:
 curl "http://127.0.0.1:3000/api/export?account=all&dir=/" -o terabox.json
 ```
 
-| Parameter | Value |
-| --- | --- |
-| `account` | `all`, or one account id from `/api/accounts` |
-| `dir` | The folder to start from, such as `/Movies` |
-| `download=1` | Send the result as a file attachment |
+| Parameter    | Value                                         |
+| ------------ | --------------------------------------------- |
+| `account`    | `all`, or one account id from `/api/accounts` |
+| `dir`        | The folder to start from, such as `/Movies`   |
+| `download=1` | Send the result as a file attachment          |
 
 Every folder has `name`, `path`, `size` (bytes, everything below it), `fileCount`, `folderCount`,
 `folders` and `files`. Every file has `name`, `size` (bytes) and `account` (the account's name).
@@ -433,14 +433,32 @@ Across accounts, folders with the same path are one node.
   "generatedAt": "2026-12-03T10:00:00.000Z",
   "scope": "All accounts",
   "root": {
-    "name": "/", "path": "/", "size": 8589934592, "fileCount": 2, "folderCount": 1,
+    "name": "/",
+    "path": "/",
+    "size": 8589934592,
+    "fileCount": 2,
+    "folderCount": 1,
     "folders": [
-      { "name": "Movies", "path": "/Movies", "size": 8589934592, "fileCount": 2, "folderCount": 0,
+      {
+        "name": "Movies",
+        "path": "/Movies",
+        "size": 8589934592,
+        "fileCount": 2,
+        "folderCount": 0,
         "folders": [],
         "files": [
-          { "name": "film.part1.rar", "size": 4089446400, "account": "Videos main" },
-          { "name": "film.part2.rar", "size": 4500488192, "account": "Videos 2" }
-        ] }
+          {
+            "name": "film.part1.rar",
+            "size": 4089446400,
+            "account": "Videos main"
+          },
+          {
+            "name": "film.part2.rar",
+            "size": 4500488192,
+            "account": "Videos 2"
+          }
+        ]
+      }
     ],
     "files": []
   },
@@ -457,18 +475,18 @@ is then `true`). A drive with about 200 folders takes around half a minute.
 On your own computer TeraFuse needs no configuration. Copy [`.env.example`](.env.example) to
 `.env.local`, uncomment what you want to change, and restart the app.
 
-| Variable | Default | What it does |
-| --- | --- | --- |
-| `TERAFUSE_DATA_DIR` | `./data` | Folder for `accounts.json` (sessions), `downloads.json` (the download list and its settings) and `secret.key`. A relative path starts at the project folder. Not used in hosted mode. |
-| `TERAFUSE_DOWNLOAD_DIR` | `Downloads/TeraFuse` in your user folder | Where downloads are saved on a fresh install. Once a folder is saved on the Downloads page, or the first download has been queued, that choice is kept in `downloads.json` and wins. Not used in hosted mode. |
-| `TERAFUSE_PASSWORD_LOGIN` | on | `off` removes signing in with an email and password, leaving the QR code and the session cookie. |
-| `TERAFUSE_MODE` | local | `hosted` opens the app to visitors. See [Host it for other people](#host-it-for-other-people). Set it for the build too. |
-| `TERAFUSE_SECRET` | none | Required in hosted mode: at least 32 random characters that encrypt cookies and direct links. |
-| `TERAFUSE_DIRECT_LINKS` | on | Hosted mode only. `off` removes direct links. |
-| `TERAFUSE_RELAY_TOTAL` | 64 | Hosted mode only. Connections to TeraBox over all visitors, 1 to 300, shared evenly between those downloading. Each can hold 2 MB in memory. |
-| `TERAFUSE_RELAY_CONNECTIONS` | 32 | Hosted mode only. The most connections behind one file, 1 to 300. |
-| `TERAFUSE_RELAY_LIMIT` | 40 | Hosted mode only. Files passed through at the same time over all visitors. |
-| `NEXT_PUBLIC_SITE_URL` | `http://127.0.0.1:3000` | The site's public address, for canonical links, the sitemap and the share image. Read at build time. |
+| Variable                     | Default                                  | What it does                                                                                                                                                                                                  |
+| ---------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TERAFUSE_DATA_DIR`          | `./data`                                 | Folder for `accounts.json` (sessions), `downloads.json` (the download list and its settings) and `secret.key`. A relative path starts at the project folder. Not used in hosted mode.                         |
+| `TERAFUSE_DOWNLOAD_DIR`      | `Downloads/TeraFuse` in your user folder | Where downloads are saved on a fresh install. Once a folder is saved on the Downloads page, or the first download has been queued, that choice is kept in `downloads.json` and wins. Not used in hosted mode. |
+| `TERAFUSE_PASSWORD_LOGIN`    | on                                       | `off` removes signing in with an email and password, leaving the QR code and the session cookie.                                                                                                              |
+| `TERAFUSE_MODE`              | local                                    | `hosted` opens the app to visitors. See [Host it for other people](#host-it-for-other-people). Set it for the build too.                                                                                      |
+| `TERAFUSE_SECRET`            | none                                     | Required in hosted mode: at least 32 random characters that encrypt cookies and direct links.                                                                                                                 |
+| `TERAFUSE_DIRECT_LINKS`      | on                                       | Hosted mode only. `off` removes direct links.                                                                                                                                                                 |
+| `TERAFUSE_RELAY_TOTAL`       | 64                                       | Hosted mode only. Connections to TeraBox over all visitors, 1 to 300, shared evenly between those downloading. Each can hold 2 MB in memory.                                                                  |
+| `TERAFUSE_RELAY_CONNECTIONS` | 32                                       | Hosted mode only. The most connections behind one file, 1 to 300.                                                                                                                                             |
+| `TERAFUSE_RELAY_LIMIT`       | 40                                       | Hosted mode only. Files passed through at the same time over all visitors.                                                                                                                                    |
+| `NEXT_PUBLIC_SITE_URL`       | `http://127.0.0.1:3000`                  | The site's public address, for canonical links, the sitemap and the share image. Read at build time.                                                                                                          |
 
 Connections per file, files at the same time and the download folder are set on the Downloads page,
 not in the environment.
@@ -499,45 +517,45 @@ not in the environment.
 
 ## How it is built
 
-| | |
-| --- | --- |
-| Framework | [Next.js 16](https://nextjs.org/) (App Router, React Compiler) and [React 19](https://react.dev/) |
-| Language | TypeScript |
-| Interface | [Tailwind CSS 4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [lucide](https://lucide.dev/) icons, [Sonner](https://sonner.emilkowal.ski/) toasts |
-| Charts | [EvilCharts](https://evilcharts.com/) on [Recharts](https://recharts.org/) |
-| File table | [tablecn](https://www.tablecn.com/) data table on [TanStack Table](https://tanstack.com/table), with URL state by [nuqs](https://nuqs.dev/) |
-| Storage | Two JSON files on disk, or encrypted cookies when hosted. No database. |
+|            |                                                                                                                                                                      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework  | [Next.js 16](https://nextjs.org/) (App Router, React Compiler) and [React 19](https://react.dev/)                                                                    |
+| Language   | TypeScript                                                                                                                                                           |
+| Interface  | [Tailwind CSS 4](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [lucide](https://lucide.dev/) icons, [Sonner](https://sonner.emilkowal.ski/) toasts |
+| Charts     | [EvilCharts](https://evilcharts.com/) on [Recharts](https://recharts.org/)                                                                                           |
+| File table | [tablecn](https://www.tablecn.com/) data table on [TanStack Table](https://tanstack.com/table), with URL state by [nuqs](https://nuqs.dev/)                          |
+| Storage    | Two JSON files on disk, or encrypted cookies when hosted. No database.                                                                                               |
 
 The page is a client-side app that reads everything from the server's own API routes. The server
 holds or receives the sessions, talks to TeraBox, and runs or passes through the downloads.
 
-| Path | What it holds |
-| --- | --- |
-| `lib/terabox.ts` | TeraBox web API client: files, uploads, share links, recycle bin |
-| `lib/terabox-login.ts` | Signing in with a QR code or with an email and password |
-| `lib/config.ts` | Everything the environment decides: the mode, the folders, the limits |
-| `lib/accounts.ts` | Where a request's accounts come from: the file, or the browser's cookies |
-| `lib/store.ts` | Reads and writes `accounts.json` |
-| `lib/seal.ts` | Encrypts what a browser keeps for the server: cookies, sign-in tickets, direct links |
-| `lib/guard.ts` | Refuses requests from other sites, keeps local mode on localhost, limits sign-in attempts |
-| `lib/direct.ts` | Direct links: what one holds and what it may read |
-| `lib/walk.ts` | Walks a folder tree and adds up sizes, for the export and for folders as `.zip` |
-| `lib/downloads/transfer.ts` | Downloads one file in blocks over many connections, with resume |
-| `lib/downloads/link.ts` | Checks a pasted link and plans its download: name, size, whether the server takes byte ranges |
-| `lib/downloads/manager.ts` | The download list: queue, pause and resume, settings, `downloads.json` |
-| `lib/downloads/relay.ts` | Passes one file through to a browser over several connections, in order |
-| `lib/downloads/pool.ts` | Hosted mode: shares the connections between visitors |
-| `lib/downloads/tracker.ts` | Hosted mode: counts what is passed through, for the Downloads page |
-| `lib/downloads/serve.ts`, `zip.ts` | Ranges, file types and headers for passed-through files; the `.zip` writer |
-| `app/api/` | Routes the page calls: accounts, connect, quota, files, manage, upload, share, recycle, stream, zip, export, downloads, and `shared` for direct links |
-| `app/page.tsx`, `app/_landing/` | The home page at `/`, with the parallel download demo |
-| `app/dashboard/`, `app/hub.tsx` | The dashboard at `/dashboard`: sidebar, header and the page for each place |
-| `app/s/` | The page a direct link opens |
-| `app/client/` | The dashboard's data: places and their addresses, uploads, downloads, formatting |
-| `app/ui/` | The dashboard's parts: file table and details panel, summary cards and charts, Connect, Downloads, Shared links and Recycle bin pages, command menu, confirmations, and the bar for file changes |
-| `app/ui/logo.tsx`, `app/icon.svg`, `docs/logo*.svg` | The logo: in the sidebar, as the tab icon, and as a lockup with the name |
-| `components/`, `hooks/`, `lib/data-table-*` | tablecn data table, shadcn/ui parts, EvilCharts charts, and the theme hook |
-| `.impeccable.md` | Design notes |
+| Path                                                | What it holds                                                                                                                                                                                    |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lib/terabox.ts`                                    | TeraBox web API client: files, uploads, share links, recycle bin                                                                                                                                 |
+| `lib/terabox-login.ts`                              | Signing in with a QR code or with an email and password                                                                                                                                          |
+| `lib/config.ts`                                     | Everything the environment decides: the mode, the folders, the limits                                                                                                                            |
+| `lib/accounts.ts`                                   | Where a request's accounts come from: the file, or the browser's cookies                                                                                                                         |
+| `lib/store.ts`                                      | Reads and writes `accounts.json`                                                                                                                                                                 |
+| `lib/seal.ts`                                       | Encrypts what a browser keeps for the server: cookies, sign-in tickets, direct links                                                                                                             |
+| `lib/guard.ts`                                      | Refuses requests from other sites, keeps local mode on localhost, limits sign-in attempts                                                                                                        |
+| `lib/direct.ts`                                     | Direct links: what one holds and what it may read                                                                                                                                                |
+| `lib/walk.ts`                                       | Walks a folder tree and adds up sizes, for the export and for folders as `.zip`                                                                                                                  |
+| `lib/downloads/transfer.ts`                         | Downloads one file in blocks over many connections, with resume                                                                                                                                  |
+| `lib/downloads/link.ts`                             | Checks a pasted link and plans its download: name, size, whether the server takes byte ranges                                                                                                    |
+| `lib/downloads/manager.ts`                          | The download list: queue, pause and resume, settings, `downloads.json`                                                                                                                           |
+| `lib/downloads/relay.ts`                            | Passes one file through to a browser over several connections, in order                                                                                                                          |
+| `lib/downloads/pool.ts`                             | Hosted mode: shares the connections between visitors                                                                                                                                             |
+| `lib/downloads/tracker.ts`                          | Hosted mode: counts what is passed through, for the Downloads page                                                                                                                               |
+| `lib/downloads/serve.ts`, `zip.ts`                  | Ranges, file types and headers for passed-through files; the `.zip` writer                                                                                                                       |
+| `app/api/`                                          | Routes the page calls: accounts, connect, quota, files, manage, upload, share, recycle, stream, zip, export, downloads, and `shared` for direct links                                            |
+| `app/page.tsx`, `app/_landing/`                     | The home page at `/`, with the parallel download demo                                                                                                                                            |
+| `app/dashboard/`, `app/hub.tsx`                     | The dashboard at `/dashboard`: sidebar, header and the page for each place                                                                                                                       |
+| `app/s/`                                            | The page a direct link opens                                                                                                                                                                     |
+| `app/client/`                                       | The dashboard's data: places and their addresses, uploads, downloads, formatting                                                                                                                 |
+| `app/ui/`                                           | The dashboard's parts: file table and details panel, summary cards and charts, Connect, Downloads, Shared links and Recycle bin pages, command menu, confirmations, and the bar for file changes |
+| `app/ui/logo.tsx`, `app/icon.svg`, `docs/logo*.svg` | The logo: in the sidebar, as the tab icon, and as a lockup with the name                                                                                                                         |
+| `components/`, `hooks/`, `lib/data-table-*`         | tablecn data table, shadcn/ui parts, EvilCharts charts, and the theme hook                                                                                                                       |
+| `.impeccable.md`                                    | Design notes                                                                                                                                                                                     |
 
 ### Development
 
