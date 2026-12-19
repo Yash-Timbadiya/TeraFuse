@@ -231,9 +231,12 @@ Open `/downloads` from the connect screen, or use Downloads in the dashboard.
 Both pages show the same progress and history. The standalone page also puts
 the link, connection count, parallel file limit and save folder in one form.
 
-On a public server, set `TERAFUSE_MODE=hosted` and add a comma-separated list
-of exact, trusted CDN hostnames to `TERAFUSE_DOWNLOAD_HOSTS` (for example,
-`srv44.zload.cc`). Include any trusted hosts the CDN redirects to. Hosted CDN
+On a public server, set `TERAFUSE_MODE=hosted` and set `TERAFUSE_DOWNLOAD_HOSTS=*`
+to accept public HTTPS file links. For a restricted deployment, use a
+comma-separated list of exact hostnames, including allowed redirect targets.
+The hosted downloader uses public IPv4 addresses. When using `*`, include your
+public proxy or NAT IPv4 addresses in `TERAFUSE_DOWNLOAD_BLOCK_IPS` if they
+are not on the application server's network interfaces. Hosted CDN
 downloads start with four connections per file and a one-file parallel limit.
 The browser places files in its own download folder and controls any save
 prompt. Hosted progress and prepared links are held in the server process,

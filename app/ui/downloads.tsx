@@ -350,7 +350,9 @@ function LinkCard({ settings }: { settings?: DownloadSettings }) {
           {available
             ? "Paste a direct file link. TeraFuse uses parallel connections when the server supports byte ranges."
             : "Direct CDN downloads will be available once this site's operator enables a CDN host."}
-          {config.hosted && available && <span className="mt-1 block">Supported hosts: {config.downloadHosts?.join(", ")}</span>}
+          {config.hosted && available && !config.downloadHosts?.includes("*") && (
+            <span className="mt-1 block">Supported hosts: {config.downloadHosts?.join(", ")}</span>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent>
