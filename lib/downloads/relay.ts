@@ -157,13 +157,14 @@ type Block = {
  * `onEnd` runs once, however the stream ends.
  */
 export function relay(
-  session: Session,
+  session: Session | undefined,
   path: string,
   first: DownloadPlan,
   from: number,
   to: number,
   who: string,
   onEnd?: () => void,
+  direct?: { connections: number; request: typeof request },
 ): ReadableStream<Uint8Array> {
   let plan = first;
   let servers: Server[] = [];
@@ -180,7 +181,7 @@ export function relay(
   let ended = false;
 
   let seat: Seat | undefined;
-  let width = STARTING_WIDTH;
+  let width = Math.min(STARTING_WIDTH, direct?.connections ?? Infinity);
   /** The width before the trial that is running, to go back to if it was no faster. */
   let narrower = width;
   let settled = false;
@@ -210,6 +211,7 @@ export function relay(
   }
 
   function replan(): Promise<void> {
+    if (!session) return Promise.resolve();
     if (replanning) return replanning;
     if (Date.now() - replanned < REPLAN_EVERY_MS) return Promise.resolve();
     replanned = Date.now();
@@ -248,7 +250,7 @@ export function relay(
 
   /** Asks one server for what the block still lacks and takes the bytes as they come. */
   async function read(block: Block, server: Server, signal: AbortSignal): Promise<void> {
-    const response = await request(server.url, { ...plan.headers, Range: `bytes=${block.start + block.got}-${block.stop}` }, signal);
+    const response = await (direct?.request ?? request)(server.url, { ...plan.headers, Range: `bytes=${block.start + block.got}-${block.stop}` }, signal);
     const status = response.statusCode ?? 0;
     if (status !== 206) {
       response.resume();
@@ -257,7 +259,8 @@ export function relay(
       throw new Error(`status ${status}`);
     }
     const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(String(response.headers["content-range"] ?? ""));
-    if (!range || Number(range[1]) !== block.start + block.got) {
+    if (!range || Number(range[1]) !== block.start + block.got ||
+        (direct && (Number(range[2]) !== block.stop || (response.headers["content-encoding"] ?? "identity") !== "identity"))) {
       response.destroy();
       throw new Error("wrong range");
     }
@@ -365,7 +368,7 @@ export function relay(
   function tick() {
     if (ended || !seat) return;
     const now = Date.now();
-    const share = shareOf(seat);
+    const share = Math.min(shareOf(seat), direct?.connections ?? Infinity);
     if (width > share) {
       // Somebody else came. What was measured at the old width says nothing now, so start looking again from here.
       width = narrower = share;

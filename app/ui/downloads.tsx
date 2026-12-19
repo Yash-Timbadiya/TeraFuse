@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Activity, Folder, FolderOpen, Pause, Play, SlidersHorizontal, X } from "lucide-react";
+import { Activity, ArrowRight, Folder, FolderOpen, Link2, Pause, Play, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { EvilAreaChart } from "@/components/evilcharts/charts/recharts-area-chart";
 import type { ChartConfig } from "@/components/evilcharts/ui/recharts-chart";
@@ -22,9 +22,11 @@ import {
   actOnAllDownloads,
   actOnDownload,
   isActive,
+  queueDownloadLink,
   removeDownload,
   saveDownloadSettings,
   summarize,
+  startHostedLink,
 } from "../client/downloads";
 import { formatBytes, formatCount, formatDuration, formatShare, formatSpeed, kindOf, tint } from "../client/format";
 import { useHub } from "../client/hub-context";
@@ -35,12 +37,24 @@ import { KIND_ICONS, SplitName } from "./file-table";
 import { TransferIllustration } from "./illustrations";
 
 /** The download list: what is running, waiting and finished, with the settings that decide how fast it goes. */
-export function Downloads() {
+export function Downloads({ dedicated = false }: { dedicated?: boolean }) {
   const { downloads, config } = useHub();
+
+  if (dedicated && downloads) {
+    const hasJobs = downloads.jobs.length > 0;
+    const running = downloads.jobs.some(({ state }) => state === "starting" || state === "downloading");
+    return (
+      <div className={cn("mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4", hasJobs ? "sm:pt-8" : "justify-center py-6 sm:pb-16")}>
+        <LinkCard settings={downloads.settings} />
+        {running && <SpeedCard snapshot={downloads} />}
+        {hasJobs && <QueueCard snapshot={downloads} />}
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="min-w-0">
+      {!dedicated && <div className="min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">Downloads</h1>
         {/* break-all is for a long folder path; a sentence wraps between words. */}
         <p className={cn("mt-1 text-sm text-muted-foreground", !config.hosted && "break-all")}>
@@ -50,11 +64,12 @@ export function Downloads() {
               ? "Your browser saves each file in its own download folder. This page shows how they are going."
               : `Saved to ${downloads.settings.folder}`}
         </p>
-      </div>
+      </div>}
 
       {downloads && config.hosted ? (
         // grid-cols-1 lets the column shrink to a phone; an auto column grows with the chart.
         <div className="grid min-w-0 grid-cols-1 gap-4">
+          {config.downloadHosts?.length ? <LinkCard /> : null}
           <SpeedCard snapshot={downloads} />
           <QueueCard snapshot={downloads} />
         </div>
@@ -62,6 +77,7 @@ export function Downloads() {
         <div className="grid min-w-0 items-start gap-4 @3xl/main:grid-cols-[minmax(0,1fr)_minmax(17rem,0.68fr)]">
           <div className="grid min-w-0 gap-4">
             <SpeedCard snapshot={downloads} />
+            <LinkCard />
             <QueueCard snapshot={downloads} />
           </div>
           <SettingsCard settings={downloads.settings} />
@@ -118,7 +134,7 @@ function SpeedCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
       <CardHeader>
         <CardDescription className="flex items-center gap-2"><Activity className="size-4 text-link" aria-hidden="true" />Download speed</CardDescription>
         <CardTitle className="text-3xl font-semibold tracking-tight tabular-nums">
-          {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? "Starting" : now.active > 0 ? "Waiting" : "Idle"}
+          {now.speed > 0 ? formatSpeed(now.speed) : now.running > 0 ? (now.received > 0 ? "Waiting for data" : "Starting") : now.active > 0 ? "Waiting" : "Idle"}
         </CardTitle>
         <CardAction>
           {now.active > 0 && <Badge variant="outline">{now.running} running{waiting > 0 ? `, ${waiting} waiting` : ""}</Badge>}
@@ -196,55 +212,7 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
       </CardHeader>
       <CardContent>
         <form key={JSON.stringify(stored)} className="@container/settings grid gap-4" onSubmit={submit}>
-          <div className="grid gap-4 @xs/settings:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="dl-connections">Connections per file</Label>
-              <Input
-                id="dl-connections"
-                name="connections"
-                type="number"
-                className="no-number-steppers"
-                inputMode="numeric"
-                min={1}
-                max={100}
-                defaultValue={stored.connections}
-                aria-describedby="dl-connections-range"
-                required
-              />
-              <p id="dl-connections-range" className="text-xs text-muted-foreground">1 to 100</p>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="dl-parallel">Parallel files</Label>
-              <Input
-                id="dl-parallel"
-                name="parallel"
-                type="number"
-                className="no-number-steppers"
-                inputMode="numeric"
-                min={1}
-                max={5}
-                defaultValue={stored.parallel}
-                aria-describedby="dl-parallel-range"
-                required
-              />
-              <p id="dl-parallel-range" className="text-xs text-muted-foreground">1 to 5</p>
-            </div>
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="dl-folder">Save downloads in</Label>
-            <InputGroup>
-              <InputGroupAddon>
-                <Folder />
-              </InputGroupAddon>
-              <InputGroupInput id="dl-folder" name="folder" value={folder} onChange={(event) => setFolder(event.target.value)} autoComplete="off" spellCheck={false} required />
-              <InputGroupAddon align="inline-end">
-                <DownloadFolderPicker value={folder} onSelect={setFolder} disabled={state.busy} />
-              </InputGroupAddon>
-            </InputGroup>
-            <p className="text-xs text-muted-foreground">
-              Use a full path on this computer.
-            </p>
-          </div>
+          <SettingsFields settings={stored} folder={folder} setFolder={setFolder} busy={state.busy} />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={state.busy}>
               {state.busy ? "Saving…" : "Save settings"}
@@ -256,6 +224,167 @@ function SettingsCard({ settings }: { settings: DownloadSettings }) {
             )}
           </div>
         </form>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SettingsFields({ settings, folder, setFolder, busy, inline = false }: {
+  settings: DownloadSettings;
+  folder: string;
+  setFolder?: (folder: string) => void;
+  busy: boolean;
+  inline?: boolean;
+}) {
+  return (
+    <div className={cn("grid gap-4 @xs/settings:grid-cols-2", inline && "@xl/settings:grid-cols-[8.5rem_7rem_minmax(0,1fr)]")}>
+      <div className="grid content-start gap-2">
+        <Label htmlFor="dl-connections">Connections per file</Label>
+        <Input
+          id="dl-connections"
+          name="connections"
+          type="number"
+          className="no-number-steppers"
+          inputMode="numeric"
+          min={1}
+          max={setFolder ? 100 : 16}
+          defaultValue={settings.connections}
+          aria-describedby="dl-connections-range"
+          required
+        />
+        <p id="dl-connections-range" className="text-xs text-muted-foreground">1 to {setFolder ? 100 : 16}</p>
+      </div>
+      <div className="grid content-start gap-2">
+        <Label htmlFor="dl-parallel">Parallel files</Label>
+        <Input
+          id="dl-parallel"
+          name="parallel"
+          type="number"
+          className="no-number-steppers"
+          inputMode="numeric"
+          min={1}
+          max={5}
+          defaultValue={settings.parallel}
+          aria-describedby="dl-parallel-range"
+          required
+        />
+        <p id="dl-parallel-range" className="text-xs text-muted-foreground">1 to 5</p>
+      </div>
+      {setFolder ? <div className={cn("grid min-w-0 content-start gap-2 @xs/settings:col-span-2", inline && "@xl/settings:col-span-1")}>
+        <Label htmlFor="dl-folder">Save downloads in</Label>
+        <InputGroup>
+          <InputGroupAddon>
+            <Folder />
+          </InputGroupAddon>
+          <InputGroupInput id="dl-folder" name="folder" value={folder} onChange={(event) => setFolder(event.target.value)} autoComplete="off" spellCheck={false} required />
+          <InputGroupAddon align="inline-end">
+            <DownloadFolderPicker value={folder} onSelect={setFolder} disabled={busy} />
+          </InputGroupAddon>
+        </InputGroup>
+        <p className="text-xs text-muted-foreground">
+          Use a full path on this computer.
+        </p>
+      </div> : (
+        <div className={cn("grid min-w-0 content-start gap-2 @xs/settings:col-span-2", inline && "@xl/settings:col-span-1")}>
+          <Label htmlFor="dl-folder">Save downloads in</Label>
+          <Input id="dl-folder" value="Browser default download folder" readOnly />
+          <p className="text-xs text-muted-foreground">Change the folder or turn on &quot;Ask where to save&quot; in your browser settings.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const HOSTED_DEFAULTS: DownloadSettings = { folder: "", connections: 4, parallel: 1 };
+
+/** A link copied from a browser or a download page: a CDN video address, a TeraBox link with its token, and the like. */
+function LinkCard({ settings }: { settings?: DownloadSettings }) {
+  const { rereadDownloads, config } = useHub();
+  const [folder, setFolder] = useState(settings?.folder ?? "");
+  const defaults = config.hosted ? HOSTED_DEFAULTS : settings;
+  const dedicated = !!settings;
+  const available = !config.hosted || !!config.downloadHosts?.length;
+  const [url, setUrl] = useState("");
+  const [state, setState] = useState<{ busy: boolean; problem?: string }>({ busy: false });
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const link = url.trim();
+    if (!link || state.busy) return;
+    setState({ busy: true });
+    const form = new FormData(event.currentTarget);
+    const connections = Number(form.get("connections"));
+    const parallel = Number(form.get("parallel"));
+    if (!config.hosted && defaults) {
+      const saved = await saveDownloadSettings({ folder, connections, parallel });
+      if (!saved.ok) {
+        setState({ busy: false, problem: saved.error });
+        return;
+      }
+      setFolder(saved.data.settings.folder);
+    }
+    const result = config.hosted
+      ? await startHostedLink(link, connections, parallel)
+      : await queueDownloadLink(link);
+    rereadDownloads();
+    if (!result.ok) {
+      setState({ busy: false, problem: result.error });
+      return;
+    }
+    setState({ busy: false });
+    setUrl("");
+    if (config.hosted) toast.success("Download sent to your browser.");
+    else if (result.data.skipped > 0) toast.info("That link is already in Downloads.");
+    else toast.success("Link added to Downloads", { description: "It is fetched in parts over the connections set on this page." });
+  }
+
+  return (
+    <Card className={cn("gap-4 shadow-xs", dedicated && "gap-6 rounded-2xl py-6 sm:py-8")}>
+      <CardHeader>
+        {dedicated && <span className="mb-2 grid size-11 place-items-center rounded-xl bg-link/10 text-link"><Link2 className="size-5" aria-hidden="true" /></span>}
+        <CardTitle className={cn("flex items-center gap-2", dedicated && "text-xl tracking-tight")}>
+          {!dedicated && <Link2 className="size-4 text-link" aria-hidden="true" />}
+          Download from a link
+        </CardTitle>
+        <CardDescription>
+          {available
+            ? "Paste a direct file link. TeraFuse uses parallel connections when the server supports byte ranges."
+            : "Direct CDN downloads will be available once this site's operator enables a CDN host."}
+          {config.hosted && available && <span className="mt-1 block">Supported hosts: {config.downloadHosts?.join(", ")}</span>}
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {available && <form className="@container/settings grid gap-4" onSubmit={submit}>
+          <div className="grid gap-2">
+            <Label htmlFor="dl-link">Direct file URL</Label>
+            <Input
+              id="dl-link"
+              name="url"
+              type="url"
+              inputMode="url"
+              placeholder="https://cdn.example.com/file.mp4"
+              value={url}
+              onChange={(event) => setUrl(event.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              disabled={state.busy}
+              className="min-w-0"
+              required
+            />
+          </div>
+          {defaults && <SettingsFields settings={defaults} folder={folder} setFolder={config.hosted ? undefined : setFolder} busy={state.busy} inline={dedicated} />}
+          {state.problem && (
+            <p className="text-sm text-destructive" role="alert">
+              {state.problem}
+            </p>
+          )}
+          <div className={cn(dedicated && "flex justify-end border-t pt-4")}>
+            <Button type="submit" disabled={state.busy || !url.trim()}>
+              {state.busy ? "Checking link..." : dedicated ? "Continue" : "Download"}
+              {dedicated && <ArrowRight aria-hidden="true" />}
+            </Button>
+          </div>
+        </form>}
       </CardContent>
     </Card>
   );
@@ -326,7 +455,11 @@ function QueueCard({ snapshot }: { snapshot: DownloadsSnapshot }) {
               <div className="mb-2 flex w-full justify-center pr-14"><TransferIllustration /></div>
               <EmptyTitle>No downloads yet</EmptyTitle>
               <EmptyDescription>
-                {accounts.length > 0 ? "Choose Download from a file or folder’s row menu." : "Connect an account to browse and download files."}
+                {config.hosted
+                  ? "Choose Download from a file or folder’s row menu."
+                  : accounts.length > 0
+                    ? "Choose Download from a row menu, or paste a direct link above."
+                    : "Connect an account to browse files, or paste a direct link above."}
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
@@ -356,6 +489,15 @@ const STATE_LABELS: Record<DownloadState, string> = {
   done: "Done",
 };
 
+/** The site a pasted link points at, shown where an account's name would be. */
+function linkHost(link: string): string {
+  try {
+    return new URL(link).host;
+  } catch {
+    return "Direct link";
+  }
+}
+
 function describe(job: DownloadJob): string {
   const progress = `${formatBytes(job.received)} of ${formatBytes(job.size)}`;
   switch (job.state) {
@@ -368,7 +510,7 @@ function describe(job: DownloadJob): string {
         .join(" · ");
     }
     case "starting":
-      return "Asking TeraBox where the file is…";
+      return job.link ? "Opening the link…" : "Asking TeraBox where the file is…";
     case "queued":
       return `${job.received > 0 ? progress : formatBytes(job.size)} · waiting for a free slot`;
     case "paused":
@@ -436,6 +578,12 @@ function JobRow({ job, run }: { job: DownloadJob; run: (action: Promise<Result<u
             <span className="flex min-w-0 items-center gap-1.5">
               <span className="size-1.5 shrink-0 rounded-full bg-(--acct)" aria-hidden="true" />
               <span className="truncate">{account.label}</span>
+            </span>
+          )}
+          {(job.source || job.link) && (
+            <span className="flex min-w-0 items-center gap-1.5">
+              <Link2 className="size-3 shrink-0" aria-hidden="true" />
+              <span className="truncate">{job.source ?? linkHost(job.link ?? "")}</span>
             </span>
           )}
           <span>{describe(job)}</span>

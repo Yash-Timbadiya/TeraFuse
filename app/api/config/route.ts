@@ -1,4 +1,4 @@
-import { DIRECT_LINKS, HOSTED, HOSTED_ACCOUNT_LIMIT, PASSWORD_LOGIN } from "@/lib/config";
+import { DIRECT_LINKS, DOWNLOAD_HOSTS, HOSTED, HOSTED_ACCOUNT_LIMIT, PASSWORD_LOGIN } from "@/lib/config";
 import { sameSite } from "@/lib/guard";
 import { fail } from "@/lib/respond";
 import { checkSecret, SetupError } from "@/lib/seal";
@@ -19,6 +19,7 @@ export async function GET(request: Request) {
   }
   const config: AppConfig = {
     hosted: HOSTED,
+    downloadHosts: HOSTED ? DOWNLOAD_HOSTS : undefined,
     accountLimit: HOSTED ? HOSTED_ACCOUNT_LIMIT : 0,
     passwordLogin: PASSWORD_LOGIN,
     directLinks: DIRECT_LINKS,

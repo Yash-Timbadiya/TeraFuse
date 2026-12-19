@@ -1,7 +1,8 @@
 import { promises as fs } from "node:fs";
 import type { FileHandle } from "node:fs/promises";
-import https from "node:https";
+import http from "node:http";
 import type { IncomingMessage } from "node:http";
+import https from "node:https";
 import path from "node:path";
 import { TeraboxError, type DownloadPlan } from "../terabox";
 
@@ -20,7 +21,11 @@ import { TeraboxError, type DownloadPlan } from "../terabox";
  * records how much of each block has arrived. Stopping keeps both, and the next
  * run for the same file carries on from there.
  *
- * The file's bytes are fetched with node:https, not fetch: Next.js wraps fetch
+ * A pasted link's server may ignore byte ranges and send the whole file
+ * whatever is asked (the plan then says `ranges: false`). Such a file is
+ * fetched in one stream instead; everything else about it works the same.
+ *
+ * The file's bytes are fetched with node:http(s), not fetch: Next.js wraps fetch
  * for its own caching and logging, which is not meant for thousands of
  * requests that outlive the page request that started them.
  */
@@ -139,7 +144,7 @@ export class Transfer {
   private blocks: Block[] = [];
   private blockSize = MAX_BLOCK_BYTES;
   private file!: FileHandle;
-  private agent!: https.Agent;
+  private agents!: { http: http.Agent; https: https.Agent };
   private failure: Error | null = null;
   private readonly halt = new AbortController();
   private lastByteAt = 0;
@@ -180,7 +185,8 @@ export class Transfer {
         throw error;
       } finally {
         await this.file.close().catch(() => undefined);
-        this.agent?.destroy();
+        this.agents?.http.destroy();
+        this.agents?.https.destroy();
       }
 
       const final = await freeName(target);
@@ -207,27 +213,31 @@ export class Transfer {
   private async open(): Promise<void> {
     const { target, connections } = this.options;
     const size = this.size;
+    // Without byte ranges the file can only be fetched whole, so it is not resumed mid-way: one block, from the start.
+    const whole = this.plan.ranges === false;
     let saved: Saved | null = null;
-    try {
-      const parsed = JSON.parse(await fs.readFile(progressPath(target), "utf8")) as Saved;
-      const partSize = (await fs.stat(partPath(target))).size;
-      const count = Math.ceil(size / parsed.blockSize);
-      if (
-        parsed.size === size &&
-        Number.isInteger(parsed.blockSize) &&
-        parsed.blockSize > 0 &&
-        Array.isArray(parsed.got) &&
-        parsed.got.length === count &&
-        partSize <= size
-      ) {
-        saved = parsed;
+    if (!whole) {
+      try {
+        const parsed = JSON.parse(await fs.readFile(progressPath(target), "utf8")) as Saved;
+        const partSize = (await fs.stat(partPath(target))).size;
+        const count = Math.ceil(size / parsed.blockSize);
+        if (
+          parsed.size === size &&
+          Number.isInteger(parsed.blockSize) &&
+          parsed.blockSize > 0 &&
+          Array.isArray(parsed.got) &&
+          parsed.got.length === count &&
+          partSize <= size
+        ) {
+          saved = parsed;
+        }
+      } catch {
+        // No earlier progress, or it cannot be read: start from the first byte.
       }
-    } catch {
-      // No earlier progress, or it cannot be read: start from the first byte.
     }
 
     const wanted = Math.ceil(size / (Math.max(connections, 1) * BLOCKS_PER_CONNECTION));
-    this.blockSize = saved?.blockSize ?? Math.min(Math.max(wanted, MIN_BLOCK_BYTES), MAX_BLOCK_BYTES);
+    this.blockSize = whole ? Math.max(size, 1) : (saved?.blockSize ?? Math.min(Math.max(wanted, MIN_BLOCK_BYTES), MAX_BLOCK_BYTES));
     this.blocks = [];
     for (let start = 0, index = 0; start < size; start += this.blockSize, index++) {
       const end = Math.min(start + this.blockSize, size);
@@ -259,8 +269,13 @@ export class Transfer {
   }
 
   private async download(): Promise<void> {
-    const count = Math.max(1, Math.min(this.options.connections, this.queue.length));
-    this.agent = new https.Agent({ keepAlive: true, maxSockets: count, maxFreeSockets: count });
+    const whole = this.plan.ranges === false;
+    // One stream is all a server that ignores byte ranges can give; otherwise every connection takes blocks.
+    const count = whole ? 1 : Math.max(1, Math.min(this.options.connections, this.queue.length));
+    this.agents = {
+      http: new http.Agent({ keepAlive: true, maxSockets: count, maxFreeSockets: count }),
+      https: new https.Agent({ keepAlive: true, maxSockets: count, maxFreeSockets: count }),
+    };
     this.lastByteAt = Date.now();
 
     let sinceSave = 0;
@@ -274,7 +289,7 @@ export class Transfer {
     }, 1000);
 
     try {
-      await Promise.all(Array.from({ length: count }, () => this.worker()));
+      await Promise.all(Array.from({ length: count }, () => this.worker(whole)));
     } finally {
       clearInterval(ticker);
       this.speed = 0;
@@ -302,7 +317,7 @@ export class Transfer {
     this.speed = this.recent.reduce((sum, bytes) => sum + bytes, 0) / this.recent.length;
 
     if (now - this.lastByteAt > GIVE_UP_MS) {
-      this.fail(new TransferError("TeraBox's file servers sent nothing for two minutes. Resume to try again."));
+      this.fail(new TransferError(`${this.origin} sent nothing for two minutes. Resume to try again.`));
     }
   }
 
@@ -324,15 +339,22 @@ export class Transfer {
     await fs.writeFile(progressPath(this.options.target), JSON.stringify(saved));
   }
 
-  private async worker(): Promise<void> {
+  private async worker(whole: boolean): Promise<void> {
     let misses = 0;
     while (!this.stopped) {
       const block = this.queue.shift();
       if (!block) return;
       try {
-        await this.fetchBlock(block);
+        if (whole) await this.fetchWhole(block);
+        else await this.fetchBlock(block);
         misses = 0;
       } catch (error) {
+        // A whole-file stream that broke starts again from the first byte, and its figures go back with it.
+        if (whole && block.got > 0) {
+          this.received -= block.got;
+          block.got = 0;
+          this.dirty = true;
+        }
         this.queue.unshift(block);
         if (this.stopped) return;
         if (!(error instanceof Retry)) {
@@ -386,11 +408,15 @@ export class Transfer {
     }
   }
 
-  private async request(url: string, from: number, to: number, signal: AbortSignal, hops = 0): Promise<IncomingMessage> {
+  /** Sends one GET and follows redirects. `range` is left out for servers that refuse Range headers. */
+  private async send(url: string, headers: Record<string, string>, signal: AbortSignal, hops = 0): Promise<IncomingMessage> {
+    const target = new URL(url);
+    const secure = target.protocol !== "http:";
+    const transport = secure ? https : http;
     const response = await new Promise<IncomingMessage>((resolve, reject) => {
-      const request = https.get(
-        url,
-        { agent: this.agent, signal, headers: { ...this.plan.headers, Range: `bytes=${from}-${to}` } },
+      const request = transport.get(
+        target,
+        { agent: secure ? this.agents.https : this.agents.http, signal, headers },
         resolve,
       );
       // Covers a connection that never opens as well as one that goes quiet half way.
@@ -402,10 +428,41 @@ export class Transfer {
     if (status >= 300 && status < 400 && location && hops < 3 && URL.canParse(location, url)) {
       response.resume();
       const next = new URL(location, url);
-      if (next.protocol !== "https:") throw new Error("redirected off https");
-      return this.request(next.toString(), from, to, signal, hops + 1);
+      if (next.protocol !== "https:" && next.protocol !== "http:") throw new Error("redirected to an address that cannot be fetched");
+      return this.send(next.toString(), headers, signal, hops + 1);
     }
     return response;
+  }
+
+  private request(url: string, from: number, to: number, signal: AbortSignal): Promise<IncomingMessage> {
+    return this.send(url, { ...this.plan.headers, Range: `bytes=${from}-${to}` }, signal);
+  }
+
+  /** Writes what arrives into the block, stopping when the block is full. */
+  private async receive(response: IncomingMessage, block: Block, server: Server): Promise<void> {
+    try {
+      for await (const piece of response as AsyncIterable<Buffer>) {
+        const room = block.end - block.start - block.got;
+        // More than was asked for. Reading on to the natural end otherwise lets the connection be used again.
+        if (room === 0) break;
+        const chunk = piece.length > room ? piece.subarray(0, room) : piece;
+        await this.file.write(chunk, 0, chunk.length, block.start + block.got);
+        block.got += chunk.length;
+        this.received += chunk.length;
+        this.freshBytes += chunk.length;
+        server.fresh += chunk.length;
+        this.lastByteAt = Date.now();
+        this.dirty = true;
+      }
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOSPC") throw new TransferError("The drive is full. Free some space, then resume.");
+      if (code === "EACCES" || code === "EPERM" || code === "EBUSY") {
+        throw new TransferError("The file could not be written. Check that the download folder can be written to, then resume.");
+      }
+      throw new Retry("cut off");
+    }
+    if (block.got < block.end - block.start) throw new Retry("ended early");
   }
 
   private async fetchBlock(block: Block): Promise<void> {
@@ -425,11 +482,12 @@ export class Transfer {
         throw new Retry("no answer");
       }
       const status = response.statusCode ?? 0;
+      const origin = this.origin;
 
       if (status !== 206) {
         response.resume();
         if (status === 416) {
-          throw new TransferError("The file changed on TeraBox while it was downloading. Remove this download and start it again.");
+          throw new TransferError(`The file changed on ${origin} while it was downloading. Remove this download and start it again.`);
         }
         this.rest(server);
         // The link has run out or was refused, or the file is gone: asking again tells which.
@@ -445,33 +503,11 @@ export class Transfer {
       }
       if (Number(range[3]) !== this.size) {
         response.destroy();
-        throw new TransferError("The file changed on TeraBox while it was downloading. Remove this download and start it again.");
+        throw new TransferError(`The file changed on ${origin} while it was downloading. Remove this download and start it again.`);
       }
 
       server.refusals = 0;
-      try {
-        for await (const piece of response as AsyncIterable<Buffer>) {
-          const room = block.end - block.start - block.got;
-          // More than was asked for. Reading on to the natural end otherwise lets the connection be used again.
-          if (room === 0) break;
-          const chunk = piece.length > room ? piece.subarray(0, room) : piece;
-          await this.file.write(chunk, 0, chunk.length, block.start + block.got);
-          block.got += chunk.length;
-          this.received += chunk.length;
-          this.freshBytes += chunk.length;
-          server.fresh += chunk.length;
-          this.lastByteAt = Date.now();
-          this.dirty = true;
-        }
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code;
-        if (code === "ENOSPC") throw new TransferError("The drive is full. Free some space, then resume.");
-        if (code === "EACCES" || code === "EPERM" || code === "EBUSY") {
-          throw new TransferError("The file could not be written. Check that the download folder can be written to, then resume.");
-        }
-        throw new Retry("cut off");
-      }
-      if (block.got < block.end - block.start) throw new Retry("ended early");
+      await this.receive(response, block, server);
     } finally {
       local.abort();
       this.halt.signal.removeEventListener("abort", stop);
@@ -479,6 +515,51 @@ export class Transfer {
       this.connections--;
       if (server.active === 0) server.idleSince = Date.now();
     }
+  }
+
+  /** One request for the whole file, for a server that ignores Range. */
+  private async fetchWhole(block: Block): Promise<void> {
+    const server = await this.claimServer();
+    const local = new AbortController();
+    const stop = () => local.abort();
+    this.halt.signal.addEventListener("abort", stop, { once: true });
+    this.connections++;
+
+    try {
+      let response: IncomingMessage;
+      try {
+        response = await this.send(server.url, this.plan.headers, local.signal);
+      } catch {
+        this.rest(server);
+        throw new Retry("no answer");
+      }
+      const status = response.statusCode ?? 0;
+      const origin = this.origin;
+
+      if (status !== 200 && status !== 206) {
+        response.resume();
+        if (status === 416) {
+          throw new TransferError(`The file changed on ${origin} while it was downloading. Remove this download and start it again.`);
+        }
+        this.rest(server);
+        if (status === 401 || status === 403 || status === 404 || status === 410) await this.replan();
+        throw new Retry(`status ${status}`);
+      }
+
+      server.refusals = 0;
+      await this.receive(response, block, server);
+    } finally {
+      local.abort();
+      this.halt.signal.removeEventListener("abort", stop);
+      server.active--;
+      this.connections--;
+      if (server.active === 0) server.idleSince = Date.now();
+    }
+  }
+
+  /** The name used in messages for where the bytes come from. */
+  private get origin(): string {
+    return this.plan.source ?? "TeraBox";
   }
 
   /** A server that turned a request away is left alone for a while, longer each time. */
@@ -497,7 +578,7 @@ export class Transfer {
         if (this.stopped) return;
         const plan = await this.options.plan();
         if (plan.size !== this.size) {
-          throw new TransferError("The file changed on TeraBox while it was downloading. Remove this download and start it again.");
+          throw new TransferError(`The file changed on ${this.origin} while it was downloading. Remove this download and start it again.`);
         }
         this.plan = plan;
         this.setServers(plan.urls);

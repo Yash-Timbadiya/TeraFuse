@@ -34,7 +34,7 @@ const FRAME = {
 /** Asks for folders instead of files. Not in React's own list of input attributes. */
 const FOLDERS = { webkitdirectory: "" } as object;
 
-export default function Hub() {
+export default function Hub({ downloadsPage = false }: { downloadsPage?: boolean }) {
   const [epoch, setEpoch] = useState(0);
   const [refreshing, startRefresh] = useTransition();
   const [pending, setPending] = useState<Pending | null>(null);
@@ -124,12 +124,12 @@ export default function Hub() {
 
   const accounts = result.data;
   const requested = params.get("a") ?? "all";
-  const downloads = params.has("downloads");
+  const downloads = downloadsPage || params.has("downloads");
   const place: Place = {
     scope: accounts.some((account) => account.id === requested) ? requested : "all",
     dir: params.get("dir") || "/",
     q: (params.get("q") ?? "").trim(),
-    connect: params.has("connect") || (accounts.length === 0 && !downloads),
+    connect: !downloadsPage && (params.has("connect") || (accounts.length === 0 && !downloads)),
     downloads,
     shares: params.has("shares"),
     bin: params.has("bin"),
@@ -137,7 +137,7 @@ export default function Hub() {
   const view = place.connect ? (
     <Connect />
   ) : place.downloads ? (
-    <Downloads />
+    <Downloads dedicated={downloadsPage} />
   ) : place.shares ? (
     <Shares />
   ) : place.bin ? (

@@ -34,8 +34,8 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/downl
   if (HOSTED) {
     return withBook(request, async (book) => {
       const { id } = await ctx.params;
-      if (!dropTransfer(ownersIn(book), id)) return Response.json({ error: "That download is not on the list any more." }, { status: 404 });
-      return Response.json(hostedSnapshot(book));
+      if (!dropTransfer(ownersIn(book, request), id)) return Response.json({ error: "That download is not on the list any more." }, { status: 404 });
+      return Response.json(hostedSnapshot(book, request));
     });
   }
   const blocked = guardLocal(request);

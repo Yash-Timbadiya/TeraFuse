@@ -43,6 +43,10 @@ export function hrefFor(place: Partial<Place>): string {
 }
 
 export function go(place: Partial<Place>): void {
+  if (window.location.pathname === "/downloads") {
+    if (!place.downloads) window.location.assign(hrefFor(place));
+    return;
+  }
   window.history.pushState(null, "", hrefFor(place));
   window.scrollTo({ top: 0 });
 }
